@@ -1,0 +1,32 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": [
+    "typescript",
+    "unicorn",
+    "oxc",
+    "react",
+    "import",
+    "jest",
+    "promise"
+  ],
+  "jsPlugins": ["@tanstack/eslint-plugin-query"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error",
+    "perf": "error"
+  },
+  "rules": {
+    "@tanstack/query/exhaustive-deps": "error",
+    "@tanstack/query/no-rest-destructuring": "error",
+    "@tanstack/query/no-unstable-deps": "error",
+    "@tanstack/query/stable-query-client": "error",
+    "react/no-unstable-nested-components": ["error", { "allowAsProps": true }],
+    "react/react-in-jsx-scope": "off",
+    "react/style-prop-object": ["error", { "allow": ["StatusBar"] }],
+    "import/no-unassigned-import": "off",
+    "oxc/no-map-spread": "off",
+    "promise/no-callback-in-promise": "off",
+    "no-underscore-dangle": "off"
+  },
+  "ignorePatterns": [".expo", "ios", "android", "dist", "expo-env.d.ts"]
+}

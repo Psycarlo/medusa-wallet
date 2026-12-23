@@ -35,6 +35,8 @@ export type NewPinParams = { backIcon?: 'true' }
 
 /** What the PIN is being asked for (see the `validatePin` screen) */
 export type ValidatePinPurpose =
-  'disable-pin' | 'enable-biometric' | 'change-pin'
+  | 'disable-pin'
+  | 'enable-biometric'
+  | 'change-pin'
 
 export type ValidatePinParams = { type?: ValidatePinPurpose }

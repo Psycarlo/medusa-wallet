@@ -13,7 +13,10 @@
 type AppLockMethod = 'none' | 'pin' | 'pinAndBiometric'
 
 type AppLockEvent =
-  'PIN_SET' | 'PIN_REMOVED' | 'BIOMETRIC_ENABLED' | 'BIOMETRIC_DISABLED'
+  | 'PIN_SET'
+  | 'PIN_REMOVED'
+  | 'BIOMETRIC_ENABLED'
+  | 'BIOMETRIC_DISABLED'
 
 const APP_LOCK_TRANSITIONS: Record<
   AppLockMethod,
