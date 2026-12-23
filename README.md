@@ -50,3 +50,7 @@ state machines (session, app lock, PIN entry and receive) in `machines/`.
 ## Dev Tools
 
 Read more about React Query Dev Tools [here](https://docs.expo.dev/debugging/devtools-plugins/#react-query)
+
+## License
+
+Released under the **MIT** license. See the [LICENSE](LICENSE) file for details.
