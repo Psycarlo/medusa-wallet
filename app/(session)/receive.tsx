@@ -97,12 +97,6 @@ export default function Receive() {
       const expiresAt =
         decodeBolt11(invoice.bolt11)?.expiresAt ?? Date.now() + ONE_HOUR
       return { ...invoice, expiresAt }
-    },
-    onSuccess: (invoice, { amount, comment }) =>
-      dispatch({ type: 'INVOICE_CREATED', invoice, amount, comment }),
-    onError: (error) => {
-      dispatch({ type: 'INVOICE_FAILED' })
-      toast.error(t(getErrorKey(error)))
     }
   })
 
@@ -135,13 +129,30 @@ export default function Receive() {
 
   function ask(amount: number, comment: string) {
     dispatch({ type: 'AMOUNT_SET', amount, comment })
-    createInvoice.mutate({ amount, comment })
+    createInvoice.mutate(
+      { amount, comment },
+      // These only run for the last request: what an older one answers must
+      // not touch the invoice that replaced it
+      {
+        onSuccess: (invoice) =>
+          dispatch({ type: 'INVOICE_CREATED', invoice, amount, comment }),
+        onError: (error) => {
+          dispatch({ type: 'INVOICE_FAILED' })
+          toast.error(t(getErrorKey(error)))
+        }
+      }
+    )
+  }
+
+  function clearAmount() {
+    createInvoice.reset()
+    dispatch({ type: 'AMOUNT_CLEARED' })
   }
 
   function handleWallet(id: string) {
     setWalletId(id)
     // The invoice belongs to the other wallet
-    dispatch({ type: 'AMOUNT_CLEARED' })
+    clearAmount()
   }
 
   function handleExpire(bolt11: string) {
@@ -288,7 +299,7 @@ export default function Receive() {
                   label={t('clearAmount')}
                   size={18}
                   color={Colors.muted}
-                  onPress={() => dispatch({ type: 'AMOUNT_CLEARED' })}
+                  onPress={clearAmount}
                 />
               ) : undefined
             }
