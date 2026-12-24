@@ -12,7 +12,7 @@ All notable changes to this project will be documented in this file.
 - Animated splash screen;
 - Full payment history with search and filters by direction, wallet and date;
 - Contacts;
-- Share for addresses, invoices and payments;
+- Share for addresses and invoices;
 - Hide the balance by tapping it;
 - Pay from links of other apps (`lightning:` and `lnurlp:`), and from pasted or scanned text with any of them;
 - Max button that leaves enough for the fees, and a review with the fee before paying;
