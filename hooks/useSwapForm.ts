@@ -3,7 +3,7 @@ import { useState } from 'react'
 import type { SwapSource } from '@/machines/swap'
 import { useSwapServerStore } from '@/store/swapServer'
 import { findSwapAmount, getSwapQuote, getSwapRange } from '@/swaps/quote'
-import { parseDestination } from '@/utils/destination'
+import { parseBitcoinAddress } from '@/utils/destination'
 import { parseSats } from '@/utils/number'
 import { findWallet } from '@/utils/wallet'
 
@@ -98,9 +98,8 @@ function useSwapForm(params: SwapParams) {
   /** Links can say how much has to arrive */
   async function paste(input: string) {
     setText(input)
-    const pasted = await parseDestination(input)
-    if (pasted.type === 'onchain' && pasted.amount)
-      setAmount({ sats: pasted.amount, isArrival: true })
+    const pasted = await parseBitcoinAddress(input)
+    if (pasted?.amount) setAmount({ sats: pasted.amount, isArrival: true })
   }
 
   return {

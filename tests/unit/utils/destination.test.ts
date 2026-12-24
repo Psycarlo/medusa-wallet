@@ -7,6 +7,7 @@ import {
 import {
   getDestinationProblem,
   isLightningAddress,
+  parseBitcoinAddress,
   parseDestination
 } from '@/utils/destination'
 
@@ -48,6 +49,19 @@ describe('parseDestination', () => {
     ['web page', `https://shop.test/pay?lightning=${INVOICE.bolt11}`]
   ])('should read an invoice: %s', async (_, input) => {
     await expect(parseDestination(input)).resolves.toEqual(invoice)
+  })
+
+  it('should choose what can be paid when a link has several', async () => {
+    // LNbits refuses the invoices without an amount
+    await expect(
+      parseDestination(
+        `bitcoin:${ADDRESS.segwit}?amount=0.0005&lightning=${AMOUNTLESS_INVOICE}`
+      )
+    ).resolves.toMatchObject({
+      type: 'onchain',
+      address: ADDRESS.segwit,
+      amount: 50_000
+    })
   })
 
   it('should read an invoice without an amount', async () => {
@@ -144,6 +158,38 @@ describe('parseDestination', () => {
     LNURL.slice(0, -1)
   ])('should not trust: %s', async (input) => {
     await expect(parseDestination(input)).resolves.toEqual({ type: 'invalid' })
+  })
+})
+
+describe('parseBitcoinAddress', () => {
+  it.each([
+    `bitcoin:${ADDRESS.segwit}?amount=0.0025&lightning=${INVOICE.bolt11}`,
+    `bitcoin:${ADDRESS.segwit}?lightning=${INVOICE.bolt11}&amount=0.0025`,
+    `BITCOIN:${ADDRESS.segwit.toUpperCase()}?amount=0.0025&LIGHTNING=${LNURL}`
+  ])('should find the address next to an invoice: %s', async (input) => {
+    await expect(parseBitcoinAddress(input)).resolves.toEqual({
+      type: 'onchain',
+      address: ADDRESS.segwit,
+      amount: 250_000
+    })
+  })
+
+  it('should read an address alone', async () => {
+    await expect(parseBitcoinAddress(ADDRESS.taproot)).resolves.toEqual({
+      type: 'onchain',
+      address: ADDRESS.taproot
+    })
+  })
+
+  it.each([
+    INVOICE.bolt11,
+    'satoshi@medusa.bz',
+    ADDRESS.signet,
+    `https://shop.test/?lightning=${LNURL}`,
+    'hello',
+    ''
+  ])('should not find one in: %s', async (input) => {
+    await expect(parseBitcoinAddress(input)).resolves.toBeNull()
   })
 })
 

@@ -129,6 +129,12 @@ function fromDecoded(
   }
 }
 
+/** LNbits refuses the invoices without an amount */
+function canBePaid(destination: Destination) {
+  if (destination.type === 'invoice') return !!destination.invoice.amountMsat
+  return destination.type !== 'unsupported' && destination.type !== 'invalid'
+}
+
 /**
  * Understands everything a user can paste, scan or open: invoices, Lightning
  * addresses, LNURLs, Bitcoin addresses and links with any of them. Never
@@ -178,10 +184,17 @@ async function parseDestination(input: string): Promise<Destination> {
       decoded.metadata?.description
     )
   )
-  return (
-    results.find(({ type }) => type !== 'unsupported' && type !== 'invalid') ??
-    results[0] ?? { type: 'invalid' }
-  )
+  return results.find(canBePaid) ?? results[0] ?? { type: 'invalid' }
+}
+
+/**
+ * The Bitcoin address in the input, for what can only be sent on-chain: links
+ * can also have an invoice, which would go first. `null` without an address.
+ */
+async function parseBitcoinAddress(input: string) {
+  const onchainPart = input.replace(/([?&])lightning=[^&#]*/i, '$1')
+  const destination = await parseDestination(onchainPart)
+  return destination.type === 'onchain' ? destination : null
 }
 
 /** Why it can't be paid, `null` when it can */
@@ -194,4 +207,9 @@ function getDestinationProblem(
 }
 
 export type { Destination }
-export { getDestinationProblem, isLightningAddress, parseDestination }
+export {
+  getDestinationProblem,
+  isLightningAddress,
+  parseBitcoinAddress,
+  parseDestination
+}

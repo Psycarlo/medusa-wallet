@@ -267,8 +267,9 @@ the user confirms or scans, not on every key press.
 
 - Invoices without an amount can't be paid: LNbits 1.7.1 refuses them. The app
   recognizes them and says what to ask for instead.
-- Combined `bitcoin:` codes use the Lightning part. An address alone opens the
-  swap to on-chain, already filled in.
+- Combined `bitcoin:` codes use the Lightning part, unless it is an invoice
+  without an amount. An address alone opens the swap to on-chain, already filled
+  in.
 - `lightning:` and `lnurlp:` links from other apps open Send.
 - **Max** leaves room for routing, using the LNbits fee reserve endpoint. The
   "not enough balance" check includes fees as well.

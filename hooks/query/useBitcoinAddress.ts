@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 
-import { parseDestination } from '@/utils/destination'
+import { parseBitcoinAddress } from '@/utils/destination'
 
 /**
  * The Bitcoin address in what the user wrote, pasted or scanned: an address
@@ -12,9 +12,8 @@ function useBitcoinAddress(text: string) {
   return useQuery({
     queryKey: ['bitcoinAddress', input],
     queryFn: async () => {
-      const destination = await parseDestination(input)
-      if (destination.type !== 'onchain') return null
-      return { address: destination.address, amount: destination.amount ?? 0 }
+      const destination = await parseBitcoinAddress(input)
+      return destination && { address: destination.address }
     },
     enabled: !!input,
     // Read on the phone, without asking anybody

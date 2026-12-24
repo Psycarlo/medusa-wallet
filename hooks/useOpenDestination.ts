@@ -4,6 +4,7 @@ import type { TranslationKey } from '@/locales'
 import {
   type Destination,
   getDestinationProblem,
+  parseBitcoinAddress,
   parseDestination
 } from '@/utils/destination'
 
@@ -51,7 +52,9 @@ function useOpenDestination({
 
   /** Resolves with the problem when nothing can pay it */
   async function openInput(input: string): Promise<TranslationKey | null> {
-    const destination = await parseDestination(input)
+    // The sats of the phone can't pay the invoice of a link with both
+    const address = source && (await parseBitcoinAddress(input))
+    const destination = address || (await parseDestination(input))
     const problem = getDestinationProblem(destination)
     if (!problem) open(destination, input)
     return problem
