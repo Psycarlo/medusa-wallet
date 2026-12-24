@@ -16,6 +16,7 @@ import useContacts from '@/hooks/useContacts'
 import useT from '@/hooks/useT'
 import MScreen from '@/layouts/MScreen'
 import MStack from '@/layouts/MStack'
+import type { TranslationKey } from '@/locales'
 import {
   readPaymentState,
   type SendEvent,
@@ -27,6 +28,13 @@ import haptics from '@/utils/haptics'
 
 import type { SentPayment } from './PayFlow'
 import PayMessage from './PayMessage'
+
+/** Paying the same invoice again can only fail again */
+const INVOICE_ENDED = new Set<TranslationKey>([
+  'errors.alreadyPaid',
+  'errors.invoiceExpired',
+  'errors.invoiceFailed'
+])
 
 type PayResultProps = {
   target: PayTarget
@@ -101,23 +109,33 @@ export default function PayResult({
     router.dismissTo('/')
   }
 
-  if (phase === 'failed')
+  if (phase === 'failed') {
+    const reason = payment?.error && getErrorKey(payment.error)
+    // Other recipients give a new invoice each time
+    const hasEnded =
+      target.type === 'invoice' && !!reason && INVOICE_ENDED.has(reason)
+
     return (
       <MScreen
         leave="close"
         onLeave={close}
-        footer={<MButton text={t('tryAgain')} onPress={onRetry} />}
+        footer={
+          hasEnded ? (
+            <MButton text={t('close')} onPress={close} />
+          ) : (
+            <MButton text={t('tryAgain')} onPress={onRetry} />
+          )
+        }
       >
         <MResult
           tone="danger"
           title={t('paymentFailed')}
           description={t('paymentFailedDescription')}
         />
-        {payment?.error && (
-          <MNotice icon="info" text={t(getErrorKey(payment.error))} />
-        )}
+        {reason && <MNotice icon="info" text={t(reason)} />}
       </MScreen>
     )
+  }
 
   return (
     <MScreen
