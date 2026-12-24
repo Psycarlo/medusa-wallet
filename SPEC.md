@@ -96,7 +96,7 @@ from 6.9 to 8.4 MB. A native build was not tried.
 | Add     | `@shopify/react-native-skia`                                                                           | Splash                                                                              |
 | Add     | `bitcoin-decoder`                                                                                      | Replaces `utils/bolt11.ts`, `utils/bech32.ts` and the parsing in `utils/invoice.ts` |
 | Add     | `expo-localization`                                                                                    | The app always starts in English today                                              |
-| Add     | `expo-file-system`, `expo-build-properties`, `knip`                                                    | Bark data folder, CPU types in the APK, dead code check                             |
+| Add     | `expo-file-system`, `expo-screen-capture`, `knip`                                                      | Bark data folder, no screenshots of the phrase, dead code check                     |
 | Remove  | `react-timeago`                                                                                        | A small hook does the same                                                          |
 | Remove  | `react-native-tab-view`, `react-native-pager-view`                                                     | Only used by the top tabs of the Bridge, which go away with auto swaps              |
 | Remove  | `react-dom`, `react-native-web`, `@expo/metro-runtime`                                                 | No web target                                                                       |
@@ -116,7 +116,7 @@ Notes:
   and `useCallback`.
 - Bark ships four CPU builds, 30.6 MB in total. The release APK should contain
   `arm64-v8a` and `armeabi-v7a` only, about 15 MB of Bark. x86 stays in
-  development builds for the emulator.
+  development builds for the emulator. `eas.json` passes the list to Gradle.
 
 ### 4.3 CI
 
@@ -263,7 +263,8 @@ the user confirms or scans, not on every key press.
 
 ### 7.2 Paying
 
-- Invoices without an amount can be paid; the user types it.
+- Invoices without an amount can't be paid: LNbits 1.7.1 refuses them. The app
+  recognizes them and says what to ask for instead.
 - Combined `bitcoin:` codes use the Lightning part. An address alone opens the
   swap to on-chain, already filled in.
 - `lightning:` and `lnurlp:` links from other apps open Send.
@@ -271,6 +272,12 @@ the user confirms or scans, not on every key press.
   "not enough balance" check includes fees as well.
 - A payment that times out is shown as pending and checked by its hash. It is
   never shown as failed while it may still go through.
+- Before paying, LNbits is asked about the hash. If it can't be reached nothing
+  was sent, and the app can say so.
+- A payment that ends after its screen was closed is told in a notice, and
+  failed ones stay in the history.
+- The message or link that comes with an LNURL payment is saved with it, on the
+  server.
 
 ### 7.3 Full history
 
@@ -293,7 +300,7 @@ The phone holds a small Bark wallet that is used only as the swap engine. Nobody
 else holds the sats during a swap, and it works with any LNbits server.
 [Swaptopia](https://gitlab.com/ark-bitcoin/labs/swaptopia) (MIT) already does
 this in a browser. The React Native SDK 0.30.1 has every call its engine needs
-(read, in its types) and bundles with the app (ran). No swap was made yet.
+and bundles with the app. Swaps were made with it on regtest (section 8.5).
 
 **Lightning to on-chain**
 
@@ -319,9 +326,14 @@ its hash.
 
   ```text
   to on-chain:   created → paying → claiming → sending → done
-  to Lightning:  awaitingDeposit → boarding → paying → done
-  any state      → needsAttention → (user action) → back
+  to Lightning:  depositing → boarding → sending → done
+  from the phone:                         sending → done
+  nothing moved: created, paying, claiming, depositing → cancelled
   ```
+
+  When the user has to decide (the fee went up, nothing can be sent), the swap
+  stays in `sending` with a `problem`. The payout can be sent somewhere else, or
+  the sats can stay on the phone, at any moment in which nothing is moving.
 
 - `swaps/engine.ts`: runs the machine. Knows only two interfaces, one for Bark
   and one for LNbits, so tests can replace both.
@@ -340,7 +352,9 @@ inventing them again.
 4. Every sat is accounted for: deposit = payout + fees + sats still on the phone.
 5. One swap at a time. It resumes after a crash, a reboot or days offline.
 6. Never create a new phrase over an existing one, and never delete the Bark
-   data folder except through one function with a confirmation.
+   data folder except through one function with a confirmation. Restoring a
+   phrase needs an empty wallet and keeps the phrase that it replaces, because
+   somebody may still pay to an old deposit address.
 7. Limits come from the server: minimum (50,000 sats today), maximum (0.1 BTC
    today) and the Lightning receive limit. Nothing is hard-coded.
 8. A Bark SDK update needs the full regtest run, including opening a wallet
@@ -356,10 +370,11 @@ inventing them again.
 - Deposits that are too small, too large or late are explained, and the swap
   continues with what arrived.
 - **Sats still on the phone** show as a card in Bridge: send to my wallet, or to
-  an address.
+  an address. Home shows them too, and also the swap that is running.
 - **Backup** is requested before the first swap to Lightning, and whenever sats
-  stay on the phone. The 12 words can be seen in Settings after PIN or
-  biometrics, and a phrase can be restored there.
+  stay on the phone. The app asks for three of the words before it takes them as
+  saved. They can be seen in Settings after PIN or biometrics, and a phrase can
+  be restored there.
 - **Reminder:** the user sets a balance limit. Above it, Home shows a card that
   opens a filled-in swap. It is shown in the app only, no push notifications.
 
@@ -372,7 +387,7 @@ the server, which runs with the app closed. This must be proven in the tests.
 | ------------- | ------------------------------------------------------- | -------------------------------------- |
 | 1. Unit       | Machine, limits, quotes, saved records                  | Every PR                               |
 | 2. Simulation | Real engine against simulated Bark and LNbits           | Every PR                               |
-| 3. Regtest    | Real app, real Ark server, real LNbits, worthless coins | PRs that touch swaps, nightly, release |
+| 3. Regtest    | Real app, real Ark server, real LNbits, worthless coins | Changes in swaps, SDK updates, release |
 | 4. Signet     | Real phone against Second's public test server          | Before release                         |
 | 5. Mainnet    | Real phone, real sats, the exact release APK            | Release gate                           |
 
@@ -384,8 +399,9 @@ is worth something, removing the "never pay twice" check must make it fail.
 
 **Level 3, regtest.** Swaptopia's Docker stack (bitcoind, Ark server with
 mainnet fees and limits, two Lightning nodes) plus an LNbits 1.7.1 container on
-one of the nodes. Maestro drives the app on an emulator. Results are read from
-the nodes and LNbits, not only from the screen.
+one of the nodes. `tests/regtest/swaps.mjs` runs the swaps in the app on an
+emulator and closes it at the worst moments, the rest is done by hand. Results
+are read from the nodes and LNbits, not only from the screen.
 
 | Scenario                                                   | Must end with                                       |
 | ---------------------------------------------------------- | --------------------------------------------------- |
@@ -455,8 +471,9 @@ Every fix gets a test when it can be tested without a device.
 | Bark, Ark server | Not tested                                             | Section 8                                                                               |
 | GitHub releases  | Up                                                     | The update message opens the GitHub release                                             |
 
-Not tested, because they need an account: register, pay, create invoices, and
-live payment updates. They get a scheduled test against a test account.
+Register, pay, create invoices and live payment updates need an account. They
+were tried against an LNbits of our own with the same version (section 8.5).
+A scheduled test against the real server has to wait for a test account.
 
 The current price test asks for one date in 2025, which is why it stayed green.
 Add a check that the newest price is less than an hour old, and run it daily.
