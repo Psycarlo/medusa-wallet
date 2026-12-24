@@ -1,0 +1,24 @@
+# LNbits on the `cln-user` node of the stack of Swaptopia. Port 5001, so that
+# another LNbits can keep the usual one
+name: medusa-regtest
+services:
+  lnbits:
+    image: lnbits/lnbits:v1.7.1
+    environment:
+      LNBITS_BACKEND_WALLET_CLASS: CoreLightningWallet
+      CORELIGHTNING_RPC: /cln/regtest/lightning-rpc
+      LNBITS_ADMIN_UI: 'true'
+      LNBITS_RATE_LIMIT_NO: '10000'
+      AUTH_ALLOWED_METHODS: username-password
+      AUTH_SECRET_KEY: only-for-tests
+      FORWARDED_ALLOW_IPS: '*'
+      HOST: 0.0.0.0
+      PORT: '5000'
+    ports:
+      - '127.0.0.1:5001:5000'
+    volumes:
+      - cln-user:/cln
+volumes:
+  cln-user:
+    name: swaptopia-regtest_cln-user
+    external: true
