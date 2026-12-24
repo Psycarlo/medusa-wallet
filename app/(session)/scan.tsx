@@ -5,7 +5,7 @@ import {
 } from 'expo-camera'
 import * as Clipboard from 'expo-clipboard'
 import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Linking, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { toast } from 'sonner-native'
@@ -15,6 +15,7 @@ import MCameraOverlay from '@/components/MCameraOverlay'
 import MEmptyState from '@/components/MEmptyState'
 import MIconButton from '@/components/MIconButton'
 import MText from '@/components/MText'
+import useAppActive from '@/hooks/useAppActive'
 import useOpenDestination from '@/hooks/useOpenDestination'
 import useT from '@/hooks/useT'
 import MRow from '@/layouts/MRow'
@@ -39,10 +40,16 @@ export default function Scan() {
     replace: true
   })
 
-  const [permission, requestPermission] = useCameraPermissions()
+  const active = useAppActive()
+  const [permission, requestPermission, readPermission] = useCameraPermissions()
   const [torch, setTorch] = useState(false)
   // The camera reads the same code many times in a second
   const busy = useRef(false)
+
+  // It may have changed in the settings of the phone
+  useEffect(() => {
+    if (active) readPermission()
+  }, [active, readPermission])
 
   async function handleInput(input: string) {
     if (busy.current) return
