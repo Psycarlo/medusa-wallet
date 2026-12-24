@@ -1,4 +1,8 @@
-const { withMainActivity } = require('expo/config-plugins')
+const {
+  AndroidConfig,
+  withAndroidStyles,
+  withMainActivity
+} = require('expo/config-plugins')
 
 const ANCHOR = 'super.onCreate(null)'
 const CODE = `${ANCHOR}
@@ -9,7 +13,7 @@ const CODE = `${ANCHOR}
     }`
 
 /** Keeps the content of the app out of the Android app switcher */
-module.exports = function withPrivateRecents(config) {
+function withoutPicture(config) {
   return withMainActivity(config, (activity) => {
     const { contents } = activity.modResults
     if (contents.includes('setRecentsScreenshotEnabled')) return activity
@@ -19,4 +23,24 @@ module.exports = function withPrivateRecents(config) {
     activity.modResults.contents = contents.replace(ANCHOR, CODE)
     return activity
   })
+}
+
+/** What Android shows instead: white on a phone in light mode by default */
+function withBackground(config) {
+  return withAndroidStyles(config, (styles) => {
+    styles.modResults = AndroidConfig.Styles.assignStylesValue(
+      styles.modResults,
+      {
+        add: true,
+        parent: AndroidConfig.Styles.getAppThemeGroup(),
+        name: 'android:colorBackground',
+        value: config.android.adaptiveIcon.backgroundColor
+      }
+    )
+    return styles
+  })
+}
+
+module.exports = function withPrivateRecents(config) {
+  return withBackground(withoutPicture(config))
 }
