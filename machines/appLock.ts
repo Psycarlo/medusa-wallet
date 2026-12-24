@@ -56,7 +56,6 @@ function migrateLegacyAppLock(legacy: LegacyAppLockFlags): AppLockMethod {
 
 export type { AppLockEvent, AppLockMethod, LegacyAppLockFlags }
 export {
-  APP_LOCK_TRANSITIONS,
   appLockTransition,
   isBiometricEnabled,
   isPinEnabled,
