@@ -116,6 +116,7 @@ export default function Send() {
               }}
               trailing={
                 <MIconButton
+                  inline
                   icon="pencil"
                   label={`${t('editContact')}: ${item.name}`}
                   size={18}

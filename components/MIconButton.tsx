@@ -14,6 +14,9 @@ type MIconButtonProps = {
   variant?: 'plain' | 'surface'
   size?: number
   color?: string
+  /** At the end of a row: takes the place of its icon alone, so it lines up
+   * with the arrows of other rows. It is as easy to touch as without it. */
+  inline?: boolean
   style?: StyleProp<ViewStyle>
 }
 
@@ -24,6 +27,7 @@ export default function MIconButton({
   variant = 'plain',
   size = 22,
   color,
+  inline = false,
   style
 }: MIconButtonProps) {
   return (
@@ -31,7 +35,12 @@ export default function MIconButton({
       accessibilityLabel={label}
       pressedScale={0.9}
       onPress={onPress}
-      style={[styles.button, variant === 'surface' && styles.surface, style]}
+      style={[
+        styles.button,
+        variant === 'surface' && styles.surface,
+        inline && { margin: (size - touchSize) / 2 },
+        style
+      ]}
     >
       <MIcon name={icon} size={size} color={color} />
     </MPressable>

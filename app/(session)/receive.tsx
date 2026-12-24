@@ -283,6 +283,7 @@ export default function Receive() {
             trailing={
               state.amount > 0 ? (
                 <MIconButton
+                  inline
                   icon="close"
                   label={t('clearAmount')}
                   size={18}
