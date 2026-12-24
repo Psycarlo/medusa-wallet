@@ -1,63 +1,54 @@
-import {
-  Attributes,
-  Children,
-  cloneElement,
-  isValidElement,
-  memo,
-  useMemo,
-  useState
-} from 'react'
-import { StyleSheet, TouchableOpacity } from 'react-native'
+import { type StyleProp, StyleSheet, type ViewStyle } from 'react-native'
 
-import { Colors } from '@/styles'
+import type { IconName } from '@/config/icons'
+import { Colors, radius, touchSize } from '@/styles'
+
+import MIcon from './MIcon'
+import MPressable from './MPressable'
 
 type MIconButtonProps = {
-  center?: boolean
-  noEnhanced?: boolean
-} & React.ComponentPropsWithoutRef<typeof TouchableOpacity>
+  icon: IconName
+  /** What it does, for screen readers */
+  label: string
+  onPress: () => void
+  variant?: 'plain' | 'surface'
+  size?: number
+  color?: string
+  style?: StyleProp<ViewStyle>
+}
 
-function MIconButton({
-  center = true,
-  noEnhanced = false,
-  style,
-  children,
-  ...props
+export default function MIconButton({
+  icon,
+  label,
+  onPress,
+  variant = 'plain',
+  size = 22,
+  color,
+  style
 }: MIconButtonProps) {
-  const [isPressed, setIsPressed] = useState(false)
-
-  const enhancedChildren = useMemo(() => {
-    return Children.map(children, (child) => {
-      if (isValidElement(child)) {
-        return cloneElement(child, {
-          stroke: isPressed ? `${Colors.grayLightest}` : Colors.white
-        } as Attributes)
-      }
-      return child
-    })
-  }, [children, isPressed])
-
   return (
-    <TouchableOpacity
-      activeOpacity={0.65}
-      onPressIn={() => setIsPressed(true)}
-      onPressOut={() => setIsPressed(false)}
-      style={[styles.default, center && styles.center, style]}
-      {...props}
+    <MPressable
+      accessibilityLabel={label}
+      pressedScale={0.9}
+      onPress={onPress}
+      style={[styles.button, variant === 'surface' && styles.surface, style]}
     >
-      {noEnhanced ? children : enhancedChildren}
-    </TouchableOpacity>
+      <MIcon name={icon} size={size} color={color} />
+    </MPressable>
   )
 }
 
 const styles = StyleSheet.create({
-  default: {
-    width: 32,
-    height: 32
-  },
-  center: {
+  button: {
+    width: touchSize,
+    height: touchSize,
+    borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center'
+  },
+  surface: {
+    backgroundColor: Colors.raised,
+    borderWidth: 1,
+    borderColor: Colors.border
   }
 })
-
-export default memo(MIconButton)

@@ -1,20 +1,20 @@
-import { memo } from 'react'
 import { Switch } from 'react-native'
 
 import { Colors } from '@/styles'
 
-type MSwitchProps = React.ComponentPropsWithoutRef<typeof Switch>
+type MSwitchProps = Pick<
+  React.ComponentProps<typeof Switch>,
+  'value' | 'onValueChange' | 'accessibilityLabel'
+>
 
-function MSwitch({ value, ...props }: MSwitchProps) {
+export default function MSwitch({ value, ...props }: MSwitchProps) {
   return (
     <Switch
       value={value}
-      trackColor={{ false: Colors.grayDarker, true: Colors.grayDark }}
-      thumbColor={value ? Colors.white : Colors.grayDark}
-      ios_backgroundColor={Colors.grayDarker}
+      trackColor={{ false: Colors.pressed, true: Colors.bitcoin }}
+      thumbColor={value ? Colors.white : Colors.muted}
+      ios_backgroundColor={Colors.pressed}
       {...props}
     />
   )
 }
-
-export default memo(MSwitch)

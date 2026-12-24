@@ -1,139 +1,121 @@
-import { useCallback, useReducer } from 'react'
+import { useReducer } from 'react'
 
-import type { MAmountDisplayType } from '@/components/MAmountDisplay'
-import type { Keys } from '@/components/MNumPad'
+import type { NumPadKey } from '@/components/MNumPad'
 import type { SupportedBitcoinUnits } from '@/config/bitcoin'
 import { SATOSHIS_IN_BITCOIN } from '@/constants/btc'
+import { useSettingsStore } from '@/store/settings'
+
+import useRate from './query/useRate'
 
 const BTC_DECIMALS = 8
 const FIAT_DECIMALS = 2
+/** More digits than there are sats */
+const MAX_DIGITS = 16
 
-function satsToUnit(sats: number, unit: SupportedBitcoinUnits) {
+type AmountMode = 'bitcoin' | 'fiat'
+
+type AmountState = {
+  /** What is being typed. The other one is calculated from `sats` */
+  mode: AmountMode
+  text: string
+  sats: number
+}
+
+type AmountAction =
+  | { type: 'key'; key: NumPadKey; rate: number; unit: SupportedBitcoinUnits }
+  | { type: 'setSats'; sats: number; rate: number; unit: SupportedBitcoinUnits }
+  | { type: 'toggleMode'; rate: number; unit: SupportedBitcoinUnits }
+
+/** `text` always has a dot for decimals: it is a value, not a format */
+function toText(
+  sats: number,
+  mode: AmountMode,
+  rate: number,
+  unit: SupportedBitcoinUnits
+) {
+  if (sats === 0) return '0'
+  if (mode === 'fiat')
+    return rate > 0 ? (sats / rate).toFixed(FIAT_DECIMALS) : '0'
   if (unit === 'sats') return String(Math.floor(sats))
   return (sats / SATOSHIS_IN_BITCOIN)
     .toFixed(BTC_DECIMALS)
     .replace(/\.?0+$/, '')
 }
 
-function unitToSats(value: string, unit: SupportedBitcoinUnits) {
-  const n = Number(value)
-  if (!Number.isFinite(n)) return 0
-  return unit === 'btc' ? Math.round(n * SATOSHIS_IN_BITCOIN) : Math.floor(n)
+function toSats(
+  text: string,
+  mode: AmountMode,
+  rate: number,
+  unit: SupportedBitcoinUnits
+) {
+  const value = Number(text)
+  if (!Number.isFinite(value)) return 0
+  if (mode === 'fiat') return rate > 0 ? Math.ceil(value * rate) : 0
+  return unit === 'btc'
+    ? Math.round(value * SATOSHIS_IN_BITCOIN)
+    : Math.floor(value)
 }
 
-function satsToFiat(sats: number, rate: number) {
-  return rate > 0 ? (sats / rate).toFixed(FIAT_DECIMALS) : '0'
+function getMaxDecimals(mode: AmountMode, unit: SupportedBitcoinUnits) {
+  if (mode === 'fiat') return FIAT_DECIMALS
+  return unit === 'btc' ? BTC_DECIMALS : 0
 }
 
-function fiatToSats(fiat: string, rate: number) {
-  const n = Number(fiat)
-  return rate > 0 && Number.isFinite(n) ? Math.ceil(n * rate) : 0
+function appendKey(text: string, key: NumPadKey, maxDecimals: number) {
+  if (key === 'DEL') return text.length > 1 ? text.slice(0, -1) : '0'
+  if (key === 'DECIMAL')
+    return maxDecimals === 0 || text.includes('.') ? text : `${text}.`
+  if (typeof key !== 'number' || text.length >= MAX_DIGITS) return text
+
+  const [, decimals] = text.split('.')
+  if (decimals !== undefined && decimals.length >= maxDecimals) return text
+  return text === '0' ? String(key) : `${text}${key}`
 }
-
-function appendKey(prev: string, key: Keys, maxDecimals: number) {
-  if (key === 'DEL') return prev.length > 1 ? prev.slice(0, -1) : '0'
-  if (key === ',') {
-    if (maxDecimals === 0 || prev.includes('.')) return prev
-    return `${prev}.`
-  }
-  if (typeof key !== 'number') return prev
-
-  const [, decimals] = prev.split('.')
-  if (decimals !== undefined && decimals.length >= maxDecimals) return prev
-  return prev === '0' ? String(key) : `${prev}${key}`
-}
-
-type AmountState = {
-  amountType: MAmountDisplayType
-  /** Amount in the user's bitcoin unit, as typed */
-  amount: string
-  /** Fiat amount, as typed */
-  fiat: string
-}
-
-type AmountAction =
-  | { type: 'key'; key: Keys; rate: number; unit: SupportedBitcoinUnits }
-  | { type: 'setSats'; sats: number; rate: number; unit: SupportedBitcoinUnits }
-  | { type: 'setAmountType'; amountType: MAmountDisplayType }
-  | { type: 'reset' }
-
-const initialState: AmountState = { amountType: 'btc', amount: '0', fiat: '0' }
 
 function amountReducer(state: AmountState, action: AmountAction): AmountState {
+  const { rate, unit } = action
+
   switch (action.type) {
     case 'key': {
-      const { key, rate, unit } = action
-      if (state.amountType === 'btc') {
-        const amount = appendKey(
-          state.amount,
-          key,
-          unit === 'btc' ? BTC_DECIMALS : 0
-        )
-        const fiat = satsToFiat(unitToSats(amount, unit), rate)
-        return { ...state, amount, fiat }
-      }
-      const fiat = appendKey(state.fiat, key, FIAT_DECIMALS)
-      const amount = satsToUnit(fiatToSats(fiat, rate), unit)
-      return { ...state, amount, fiat }
+      const { mode } = state
+      const text = appendKey(state.text, action.key, getMaxDecimals(mode, unit))
+      return { mode, text, sats: toSats(text, mode, rate, unit) }
     }
     case 'setSats':
       return {
         ...state,
-        amount: satsToUnit(action.sats, action.unit),
-        fiat: satsToFiat(action.sats, action.rate)
+        text: toText(action.sats, state.mode, rate, unit),
+        sats: action.sats
       }
-    case 'setAmountType':
-      // Drop trailing zeros (e.g. "0.00") so typing continues naturally
-      return {
-        ...state,
-        amountType: action.amountType,
-        fiat: String(Number(state.fiat) || 0)
-      }
-    case 'reset':
-      return { ...state, amount: '0', fiat: '0' }
+    case 'toggleMode': {
+      const mode = state.mode === 'fiat' ? 'bitcoin' : 'fiat'
+      // `sats` stays: converting back and forth would lose some
+      return { ...state, mode, text: toText(state.sats, mode, rate, unit) }
+    }
   }
 }
 
-/**
- * Keypad state for entering an amount either in the user's bitcoin unit
- * (sats or btc) or in fiat, keeping both representations in sync.
- */
-function useAmountInput(rate: number, bitcoinUnit: SupportedBitcoinUnits) {
-  const [state, dispatch] = useReducer(amountReducer, initialState)
+/** Amount typed with the number pad, in the unit of the user or in fiat */
+function useAmountInput(initialSats = 0) {
+  const rate = useRate()
+  const unit = useSettingsStore((state) => state.bitcoinUnit)
 
-  const handleKeyPress = useCallback(
-    (key: Keys) => dispatch({ type: 'key', key, rate, unit: bitcoinUnit }),
-    [rate, bitcoinUnit]
-  )
-
-  const setSats = useCallback(
-    (sats: number) =>
-      dispatch({ type: 'setSats', sats, rate, unit: bitcoinUnit }),
-    [rate, bitcoinUnit]
-  )
-
-  const setAmountType = useCallback(
-    (amountType: MAmountDisplayType) =>
-      dispatch({ type: 'setAmountType', amountType }),
-    []
-  )
-
-  const reset = useCallback(() => dispatch({ type: 'reset' }), [])
+  const [state, dispatch] = useReducer(amountReducer, {
+    mode: 'bitcoin',
+    text: toText(initialSats, 'bitcoin', rate, unit),
+    sats: initialSats
+  })
 
   return {
-    amountType: state.amountType,
-    setAmountType,
-    /** Entered amount converted to sats */
-    sats: unitToSats(state.amount, bitcoinUnit),
-    /** Amount as typed when entering BTC, so decimals show while typing */
-    amountText: bitcoinUnit === 'btc' ? state.amount : undefined,
-    fiat: Number(state.fiat),
-    numPadType: state.amountType === 'btc' ? bitcoinUnit : ('fiat' as const),
-    handleKeyPress,
-    setSats,
-    reset
+    ...state,
+    allowsDecimals: getMaxDecimals(state.mode, unit) > 0,
+    handleKeyPress: (key: NumPadKey) =>
+      dispatch({ type: 'key', key, rate, unit }),
+    setSats: (sats: number) => dispatch({ type: 'setSats', sats, rate, unit }),
+    toggleMode: () => dispatch({ type: 'toggleMode', rate, unit })
   }
 }
 
-export { amountReducer, appendKey, satsToUnit, unitToSats }
+export type { AmountState }
+export { amountReducer, appendKey }
 export default useAmountInput

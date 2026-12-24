@@ -12,10 +12,10 @@ import Animated, {
 } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 
-import { t } from '@/locales'
+import useT from '@/hooks/useT'
 import { Colors } from '@/styles'
 
-const BACKDROP_OPACITY = 0.5
+const BACKDROP_OPACITY = 0.6
 
 /**
  * Replaces `BottomSheetBackdrop`: since react-native-gesture-handler v3 its
@@ -27,11 +27,12 @@ export default function MBottomSheetBackdrop({
   animatedIndex,
   style
 }: BottomSheetBackdropProps) {
+  const t = useT()
   const { close } = useBottomSheet()
   const [isOpen, setIsOpen] = useState(false)
 
   useAnimatedReaction(
-    () => animatedIndex.value > -1,
+    () => animatedIndex.get() > -1,
     (open, previous) => {
       if (open !== previous) scheduleOnRN(setIsOpen, open)
     }
@@ -39,7 +40,7 @@ export default function MBottomSheetBackdrop({
 
   const animatedStyle = useAnimatedStyle(() => ({
     opacity: interpolate(
-      animatedIndex.value,
+      animatedIndex.get(),
       [-1, 0],
       [0, BACKDROP_OPACITY],
       Extrapolation.CLAMP

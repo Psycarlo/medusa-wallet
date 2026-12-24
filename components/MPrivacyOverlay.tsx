@@ -6,7 +6,7 @@ import { Colors } from '@/styles'
 /** Hides the app content (e.g. in the app switcher) while it isn't active */
 export default function MPrivacyOverlay() {
   return (
-    <View style={styles.container} pointerEvents="none">
+    <View style={styles.overlay} pointerEvents="none">
       <Image
         source={require('@/assets/images/medusa-logo-large.png')}
         style={styles.logo}
@@ -16,7 +16,7 @@ export default function MPrivacyOverlay() {
 }
 
 const styles = StyleSheet.create({
-  container: {
+  overlay: {
     ...StyleSheet.absoluteFill,
     backgroundColor: Colors.dark,
     alignItems: 'center',

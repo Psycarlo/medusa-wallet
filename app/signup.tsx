@@ -1,149 +1,115 @@
-import BottomSheet from '@gorhom/bottom-sheet'
 import { useMutation } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 import { useRef, useState } from 'react'
-import { toast } from 'sonner-native'
+import type { TextInputInstance } from 'react-native'
 
 import lnbits from '@/api/lnbits'
-import MButton from '@/components/MButton'
-import MText from '@/components/MText'
 import MTextInput from '@/components/MTextInput'
-import LnbitsUrl from '@/components/sheets/LnbitsUrl'
-import MCenter from '@/layouts/MCenter'
-import MFormLayout from '@/layouts/MFormLayout'
-import MHStack from '@/layouts/MHStack'
-import MMainLayout from '@/layouts/MMainLayout'
-import MVStack from '@/layouts/MVStack'
-import { t } from '@/locales'
+import { PASSWORD_LENGTH, USERNAME_LENGTH } from '@/config/lnbits'
+import useT from '@/hooks/useT'
+import MAuthScreen from '@/layouts/MAuthScreen'
 import { useAuthStore } from '@/store/auth'
+import { getErrorKey } from '@/utils/errors'
 
 export default function Signup() {
+  const t = useT()
   const router = useRouter()
   const signIn = useAuthStore((state) => state.signIn)
-
   const [username, setUsername] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const emailRef = useRef<TextInputInstance>(null)
+  const passwordRef = useRef<TextInputInstance>(null)
 
-  const bottomSheetLnbitsUrlRef = useRef<BottomSheet>(null)
-  const handleBottomSheetLnbitsUrlOpen = () =>
-    bottomSheetLnbitsUrlRef.current?.expand()
-
-  const registerMutation = useMutation({
-    mutationKey: ['register'],
-    mutationFn: () => lnbits.register(username, email, password),
-    onSuccess: (accessToken) => {
-      if (!accessToken) return
-      signIn({ accessToken, username, email })
-      router.replace('/')
-    },
-    onError: (error) => {
-      // TODO: i18n errors
-      toast.error(error.message)
-    }
+  const register = useMutation({
+    mutationFn: () => lnbits.register(username.trim(), email.trim(), password),
+    // The root layout opens the wallet
+    onSuccess: signIn
   })
 
+  const canSubmit =
+    username.trim().length >= USERNAME_LENGTH.min &&
+    password.length >= PASSWORD_LENGTH.min
+
+  // Each problem goes under its input, and the ones of the server apart
+  const problem = register.isError ? getErrorKey(register.error) : undefined
+  const usernameProblem = problem?.startsWith('errors.username')
+  const emailProblem = problem?.startsWith('errors.email')
+
+  /** The problem was about what is being changed */
+  function forgetProblem() {
+    if (register.isError) register.reset()
+  }
+
+  function edit(setValue: (text: string) => void) {
+    return (text: string) => {
+      setValue(text)
+      forgetProblem()
+    }
+  }
+
   return (
-    <>
-      <MMainLayout avoidKeyboard>
-        <MCenter>
-          <MVStack gap="2xl">
-            <MVStack gap="md">
-              <MVStack gap="none">
-                <MText weight="bold" size="4xl" center>
-                  {t('signupTitle1')}
-                </MText>
-                <MText color="bitcoin" weight="bold" size="4xl" center>
-                  {t('signupTitle2')}
-                </MText>
-              </MVStack>
-              <MVStack gap="none">
-                <MText color="muted" center>
-                  {t('signupDescription1')}
-                </MText>
-                <MText color="muted" center>
-                  {t('signupDescription2')}
-                </MText>
-              </MVStack>
-            </MVStack>
-            <MFormLayout>
-              <MFormLayout.Item>
-                <MFormLayout.Label label={t('username')} />
-                <MTextInput
-                  value={username}
-                  autoCapitalize="none"
-                  placeholder={t('enterAUsername')}
-                  onChangeText={(text) => setUsername(text)}
-                  onBlur={() => setUsername(username.trim())}
-                />
-              </MFormLayout.Item>
-              <MFormLayout.Item>
-                <MFormLayout.Label label={t('email')} />
-                <MTextInput
-                  value={email}
-                  textContentType="emailAddress"
-                  keyboardType="email-address"
-                  autoComplete="email"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  spellCheck={false}
-                  importantForAutofill="yes"
-                  inputMode="email"
-                  placeholder={t('enterAnEmail')}
-                  onChangeText={(text) => setEmail(text)}
-                  onBlur={() => setEmail(email.trim())}
-                />
-              </MFormLayout.Item>
-              <MFormLayout.Item>
-                <MFormLayout.Label label={t('password')} />
-                <MTextInput
-                  secureTextEntry
-                  autoCapitalize="none"
-                  placeholder={t('enterAPassword')}
-                  onChangeText={(text) => setPassword(text)}
-                />
-              </MFormLayout.Item>
-              <MFormLayout.Item>
-                <MHStack justifyBetween style={{ paddingHorizontal: 8 }}>
-                  <MText color="muted" size="sm">
-                    {t('alreadyHaveAnAccount')}
-                  </MText>
-                  <MText
-                    color="bitcoin"
-                    size="sm"
-                    weight="medium"
-                    center
-                    onPress={() => router.replace('/signin')}
-                  >
-                    {t('signIn')}
-                  </MText>
-                </MHStack>
-              </MFormLayout.Item>
-            </MFormLayout>
-            <MButton
-              text={t('signUp')}
-              disabled={!username || !email || !password}
-              loading={registerMutation.isPending}
-              onPress={() => registerMutation.mutate()}
-            />
-            <MVStack gap="none">
-              <MText color="muted" size="sm" center>
-                {t('changeLnbitsUrlQuestion')}
-              </MText>
-              <MText
-                color="bitcoin"
-                size="sm"
-                weight="medium"
-                center
-                onPress={handleBottomSheetLnbitsUrlOpen}
-              >
-                {t('changeLnbitsUrl')}
-              </MText>
-            </MVStack>
-          </MVStack>
-        </MCenter>
-      </MMainLayout>
-      <LnbitsUrl ref={bottomSheetLnbitsUrlRef} />
-    </>
+    <MAuthScreen
+      title={[t('signupTitle1'), t('signupTitle2')]}
+      description={t('signupDescription')}
+      problem={
+        problem && !usernameProblem && !emailProblem ? t(problem) : undefined
+      }
+      onServerChange={forgetProblem}
+      submit={{
+        text: t('signUp'),
+        disabled: !canSubmit,
+        loading: register.isPending,
+        onPress: () => register.mutate()
+      }}
+      other={{
+        question: t('alreadyHaveAnAccount'),
+        text: t('signIn'),
+        onPress: () => router.replace('/signin')
+      }}
+    >
+      <MTextInput
+        label={t('username')}
+        value={username}
+        maxLength={USERNAME_LENGTH.max}
+        autoCapitalize="none"
+        autoCorrect={false}
+        autoComplete="username-new"
+        returnKeyType="next"
+        submitBehavior="submit"
+        onChangeText={edit(setUsername)}
+        onSubmitEditing={() => emailRef.current?.focus()}
+        invalid={usernameProblem}
+        hint={usernameProblem && problem ? t(problem) : undefined}
+      />
+      <MTextInput
+        ref={emailRef}
+        label={t('emailOptional')}
+        value={email}
+        keyboardType="email-address"
+        autoCapitalize="none"
+        autoCorrect={false}
+        autoComplete="email"
+        returnKeyType="next"
+        submitBehavior="submit"
+        onChangeText={edit(setEmail)}
+        onSubmitEditing={() => passwordRef.current?.focus()}
+        invalid={emailProblem}
+        hint={t(emailProblem && problem ? problem : 'emailHint')}
+      />
+      <MTextInput
+        ref={passwordRef}
+        label={t('password')}
+        value={password}
+        secureTextEntry
+        maxLength={PASSWORD_LENGTH.max}
+        autoCapitalize="none"
+        autoComplete="new-password"
+        returnKeyType="go"
+        onChangeText={edit(setPassword)}
+        onSubmitEditing={() => canSubmit && register.mutate()}
+        hint={t('passwordHint', { count: PASSWORD_LENGTH.min })}
+      />
+    </MAuthScreen>
   )
 }

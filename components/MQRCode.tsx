@@ -1,191 +1,113 @@
-import * as Clipboard from 'expo-clipboard'
 import { useEffect } from 'react'
-import { TouchableOpacity, View } from 'react-native'
+import { StyleSheet, useWindowDimensions, View } from 'react-native'
 import QRCode from 'react-native-qrcode-svg'
 import Animated, {
-  cancelAnimation,
-  Easing,
   useAnimatedStyle,
   useSharedValue,
   withRepeat,
   withTiming
 } from 'react-native-reanimated'
 
-import { t } from '@/locales'
-import { Colors } from '@/styles'
+import { Colors, radius, screenPadding, space } from '@/styles'
 
+import MIcon from './MIcon'
 import MText from './MText'
 
-const logo = require('@/assets/images/medusa-logo.png')
+const LOGO = require('@/assets/images/medusa-logo.png')
+const MAX_SIZE = 272
+/** Part of the height a code can take, so small phones keep its buttons */
+const MAX_HEIGHT = 0.36
+const PADDING = space.md
 
-type SSQRCodeProps = {
-  value: string
-  size?: number
-  ecl?: 'H' | 'Q' | 'M' | 'L'
+type MQRCodeProps = {
+  /** Without a value it shows `placeholder` */
+  value: string | undefined
+  label: string
   loading?: boolean
-  placeholder?: boolean
+  placeholder?: string
 }
 
+/**
+ * Dark on white: some scanners do not read the inverted ones. The quiet zone
+ * is the padding of the card.
+ */
 export default function MQRCode({
   value,
-  size = 280,
-  ecl = 'M',
-  loading,
+  label,
+  loading = false,
   placeholder
-}: SSQRCodeProps) {
-  const opacity = useSharedValue(1)
-
-  const animatedStyle = useAnimatedStyle(() => {
-    return {
-      opacity: opacity.value
-    }
-  })
-
-  async function handleClick() {
-    if (!value || loading) return
-    await Clipboard.setStringAsync(value)
-  }
+}: MQRCodeProps) {
+  const { width, height } = useWindowDimensions()
+  const size = Math.min(
+    MAX_SIZE,
+    width - (screenPadding + PADDING) * 2,
+    height * MAX_HEIGHT
+  )
+  const pulse = useSharedValue(1)
 
   useEffect(() => {
-    opacity.set(
-      withRepeat(
-        withTiming(0.4, {
-          duration: 1000,
-          easing: Easing.linear
-        }),
-        -1,
-        true
-      )
+    pulse.set(
+      loading
+        ? withRepeat(withTiming(0.45, { duration: 800 }), -1, true)
+        : withTiming(1)
     )
+  }, [loading, pulse])
 
-    return () => {
-      cancelAnimation(opacity)
-    }
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const pulseStyle = useAnimatedStyle(() => ({ opacity: pulse.get() }))
 
-  return (
-    <TouchableOpacity activeOpacity={0.9} onPress={handleClick}>
-      {!loading && value ? (
-        <QRCode
-          value={value}
-          logo={logo}
-          logoBorderRadius={8}
-          logoBackgroundColor={Colors.dark}
-          size={size}
-          color={Colors.white}
-          backgroundColor={Colors.dark}
-          ecl={ecl}
-        />
-      ) : loading ? (
-        <Animated.View
-          style={[
-            { height: size, width: size, backgroundColor: Colors.grayDarker },
-            animatedStyle
-          ]}
-        />
-      ) : placeholder ? (
-        <View
-          style={{
-            height: size,
-            width: size,
-            backgroundColor: Colors.grayDarkest,
-            position: 'relative',
-            justifyContent: 'center'
-          }}
-        >
-          <MText
-            color="muted"
-            center
-            style={{ maxWidth: 180, alignSelf: 'center' }}
-          >
-            {t('addAmountToGenerate')}
-          </MText>
-          <View
-            style={{
-              height: 20,
-              width: 20,
-              position: 'absolute',
-              top: 20,
-              left: 20,
-              backgroundColor: Colors.grayDarker
-            }}
-          />
-          <View
-            style={{
-              height: 60,
-              width: 60,
-              borderWidth: 10,
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              borderColor: Colors.grayDarker
-            }}
-          />
-          <View
-            style={{
-              height: 20,
-              width: 20,
-              position: 'absolute',
-              top: 20,
-              right: 20,
-              backgroundColor: Colors.grayDarker
-            }}
-          />
-          <View
-            style={{
-              height: 60,
-              width: 60,
-              borderWidth: 10,
-              position: 'absolute',
-              top: 0,
-              right: 0,
-              borderColor: Colors.grayDarker
-            }}
-          />
-          <View
-            style={{
-              height: 20,
-              width: 20,
-              position: 'absolute',
-              bottom: 20,
-              left: 20,
-              backgroundColor: Colors.grayDarker
-            }}
-          />
-          <View
-            style={{
-              height: 60,
-              width: 60,
-              borderWidth: 10,
-              position: 'absolute',
-              bottom: 0,
-              left: 0,
-              borderColor: Colors.grayDarker
-            }}
-          />
-          <View
-            style={{
-              height: 20,
-              width: 20,
-              position: 'absolute',
-              bottom: 20,
-              right: 20,
-              backgroundColor: Colors.grayDarker
-            }}
-          />
-          <View
-            style={{
-              height: 60,
-              width: 60,
-              borderWidth: 10,
-              position: 'absolute',
-              bottom: 0,
-              right: 0,
-              borderColor: Colors.grayDarker
-            }}
+  if (value && !loading)
+    return (
+      <View accessible accessibilityRole="image" accessibilityLabel={label}>
+        <View style={styles.card}>
+          <QRCode
+            value={value}
+            size={size}
+            color={Colors.dark}
+            backgroundColor={Colors.white}
+            // Leaves enough of the code around the logo
+            ecl="M"
+            logo={LOGO}
+            logoSize={size * 0.17}
+            logoMargin={4}
+            logoBorderRadius={radius.sm}
+            logoBackgroundColor={Colors.white}
           />
         </View>
-      ) : null}
-    </TouchableOpacity>
+      </View>
+    )
+
+  return (
+    <Animated.View
+      style={[
+        styles.card,
+        styles.empty,
+        { width: size + PADDING * 2, height: size + PADDING * 2 },
+        pulseStyle
+      ]}
+    >
+      <MIcon name="jellyfish" size={56} color={Colors.bitcoin} />
+      {!loading && !!placeholder && (
+        <MText color="muted" center>
+          {placeholder}
+        </MText>
+      )}
+    </Animated.View>
   )
 }
+
+const styles = StyleSheet.create({
+  card: {
+    padding: PADDING,
+    borderRadius: radius.lg,
+    backgroundColor: Colors.white
+  },
+  empty: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space.sm,
+    padding: space.xl,
+    backgroundColor: Colors.surface,
+    borderWidth: 1,
+    borderColor: Colors.border
+  }
+})

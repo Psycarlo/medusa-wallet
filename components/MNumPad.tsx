@@ -1,215 +1,101 @@
-import * as LocalAuthentication from 'expo-local-authentication'
-import { memo, useEffect, useState } from 'react'
-import { View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
-import MHStack from '@/layouts/MHStack'
-import MVStack from '@/layouts/MVStack'
-import { withHapticsImpact } from '@/utils/haptics'
+import useT from '@/hooks/useT'
+import { radius, space } from '@/styles'
+import haptics from '@/utils/haptics'
 
-import Delete from './icons/Delete'
-import FaceId from './icons/FaceId'
-import Fingerprint from './icons/Fingerprint'
-import MIconButton from './MIconButton'
+import MIcon from './MIcon'
+import MPressable from './MPressable'
 import MText from './MText'
 
-export type Keys =
-  | 0
-  | 1
-  | 2
-  | 3
-  | 4
-  | 5
-  | 6
-  | 7
-  | 8
-  | 9
-  | 'DEL'
-  | ','
-  | 'BIOMETRIC'
+type NumPadKey = number | 'DEL' | 'DECIMAL' | 'BIOMETRIC'
 
-type BiometricTypes = 'faceid' | 'fingerprint' | 'iris' | undefined
+const DIGIT_ROWS = [
+  [1, 2, 3],
+  [4, 5, 6],
+  [7, 8, 9]
+]
 
 type MNumPadProps = {
-  type?: 'btc' | 'fiat' | 'sats' | 'auth' | 'pin'
-  onKeyPress: (key: Keys) => void
+  /** What is next to the 0 */
+  extraKey?: 'DECIMAL' | 'BIOMETRIC'
+  onKeyPress: (key: NumPadKey) => void
 }
 
-function MNumPad({ type = 'sats', onKeyPress }: MNumPadProps) {
-  const [biometricType, setBiometricType] = useState<BiometricTypes>()
+export default function MNumPad({ extraKey, onKeyPress }: MNumPadProps) {
+  const t = useT()
 
-  useEffect(() => {
-    async function getBiometricType() {
-      if (type !== 'auth') return
+  const rows: (NumPadKey | undefined)[][] = [
+    ...DIGIT_ROWS,
+    [extraKey, 0, 'DEL']
+  ]
 
-      const supportedBiometricTypes =
-        await LocalAuthentication.supportedAuthenticationTypesAsync()
-      const enrolledLevel = await LocalAuthentication.getEnrolledLevelAsync()
+  function handlePress(key: NumPadKey) {
+    haptics.tap()
+    onKeyPress(key)
+  }
 
-      if (enrolledLevel === LocalAuthentication.SecurityLevel.BIOMETRIC_WEAK)
-        return setBiometricType('faceid')
-      else if (
-        enrolledLevel === LocalAuthentication.SecurityLevel.BIOMETRIC_STRONG
-      ) {
-        if (
-          supportedBiometricTypes.includes(
-            LocalAuthentication.AuthenticationType.IRIS
-          )
-        )
-          return setBiometricType('iris')
+  function getLabel(key: NumPadKey) {
+    if (key === 'DEL') return t('delete')
+    if (key === 'DECIMAL') return t('decimalPoint')
+    if (key === 'BIOMETRIC') return t('biometric')
+    return String(key)
+  }
 
-        if (
-          supportedBiometricTypes.includes(
-            LocalAuthentication.AuthenticationType.FINGERPRINT
-          )
-        )
-          return setBiometricType('fingerprint') // TODO: bug here for iPhones with TouchId?
-
-        if (
-          supportedBiometricTypes.includes(
-            LocalAuthentication.AuthenticationType.FACIAL_RECOGNITION
-          )
-        )
-          return setBiometricType('faceid')
-      }
-    }
-
-    getBiometricType()
-  }, [type])
+  function renderKey(key: NumPadKey) {
+    if (key === 'DEL') return <MIcon name="delete" size={26} />
+    if (key === 'BIOMETRIC') return <MIcon name="fingerprint" size={28} />
+    return (
+      <MText size="heading" weight="medium" style={styles.digit}>
+        {key === 'DECIMAL' ? '.' : key}
+      </MText>
+    )
+  }
 
   return (
-    <MVStack gap="xl">
-      <MHStack justifyBetween>
-        <MIconButton
-          center
-          style={{ width: 40, height: 40 }}
-          onPress={() => withHapticsImpact(() => onKeyPress(1))}
-        >
-          <MText size="xl" weight="semibold">
-            1
-          </MText>
-        </MIconButton>
-        <MIconButton
-          center
-          style={{ width: 40, height: 40 }}
-          onPress={() => withHapticsImpact(() => onKeyPress(2))}
-        >
-          <MText size="xl" weight="semibold">
-            2
-          </MText>
-        </MIconButton>
-        <MIconButton
-          center
-          style={{ width: 40, height: 40 }}
-          onPress={() => withHapticsImpact(() => onKeyPress(3))}
-        >
-          <MText size="xl" weight="semibold">
-            3
-          </MText>
-        </MIconButton>
-      </MHStack>
-      <MHStack justifyBetween>
-        <MIconButton
-          center
-          style={{ width: 40, height: 40 }}
-          onPress={() => withHapticsImpact(() => onKeyPress(4))}
-        >
-          <MText size="xl" weight="semibold">
-            4
-          </MText>
-        </MIconButton>
-        <MIconButton
-          center
-          style={{ width: 40, height: 40 }}
-          onPress={() => withHapticsImpact(() => onKeyPress(5))}
-        >
-          <MText size="xl" weight="semibold">
-            5
-          </MText>
-        </MIconButton>
-        <MIconButton
-          center
-          style={{ width: 40, height: 40 }}
-          onPress={() => withHapticsImpact(() => onKeyPress(6))}
-        >
-          <MText size="xl" weight="semibold">
-            6
-          </MText>
-        </MIconButton>
-      </MHStack>
-      <MHStack justifyBetween>
-        <MIconButton
-          center
-          style={{ width: 40, height: 40 }}
-          onPress={() => withHapticsImpact(() => onKeyPress(7))}
-        >
-          <MText size="xl" weight="semibold">
-            7
-          </MText>
-        </MIconButton>
-        <MIconButton
-          center
-          style={{ width: 40, height: 40 }}
-          onPress={() => withHapticsImpact(() => onKeyPress(8))}
-        >
-          <MText size="xl" weight="semibold">
-            8
-          </MText>
-        </MIconButton>
-        <MIconButton
-          center
-          style={{ width: 40, height: 40 }}
-          onPress={() => withHapticsImpact(() => onKeyPress(9))}
-        >
-          <MText size="xl" weight="semibold">
-            9
-          </MText>
-        </MIconButton>
-      </MHStack>
-      <MHStack justifyBetween>
-        {(type === 'sats' ||
-          type === 'pin' ||
-          (type === 'auth' && !biometricType)) && (
-          <View style={{ width: 40, height: 40 }} />
-        )}
-        {(type === 'btc' || type === 'fiat') && (
-          <MIconButton
-            center
-            style={{ width: 40, height: 40 }}
-            onPress={() => withHapticsImpact(() => onKeyPress(','))}
-          >
-            <MText size="xl" weight="semibold">
-              ,
-            </MText>
-          </MIconButton>
-        )}
-        {type === 'auth' && biometricType && (
-          <MIconButton
-            center
-            style={{ width: 40, height: 40 }}
-            onPress={() => withHapticsImpact(() => onKeyPress('BIOMETRIC'))}
-          >
-            {biometricType === 'fingerprint' ? <Fingerprint /> : <FaceId />}
-          </MIconButton>
-        )}
-        <MIconButton
-          center
-          style={{ width: 40, height: 40 }}
-          onPress={() => withHapticsImpact(() => onKeyPress(0))}
-        >
-          <MText size="xl" weight="semibold">
-            0
-          </MText>
-        </MIconButton>
-        <MIconButton
-          center
-          style={{ width: 40, height: 40 }}
-          onPress={() => withHapticsImpact(() => onKeyPress('DEL'))}
-        >
-          <Delete />
-        </MIconButton>
-      </MHStack>
-    </MVStack>
+    <View style={styles.pad}>
+      {rows.map((row) => (
+        <View key={row.join()} style={styles.row}>
+          {row.map((key) =>
+            key === undefined ? (
+              <View key="empty" style={styles.key} />
+            ) : (
+              <MPressable
+                key={key}
+                accessibilityLabel={getLabel(key)}
+                pressedScale={0.9}
+                onPress={() => handlePress(key)}
+                style={styles.key}
+              >
+                {renderKey(key)}
+              </MPressable>
+            )
+          )}
+        </View>
+      ))}
+    </View>
   )
 }
 
-export default memo(MNumPad)
+const styles = StyleSheet.create({
+  pad: {
+    gap: space.xxs
+  },
+  row: {
+    flexDirection: 'row',
+    gap: space.xs
+  },
+  key: {
+    flex: 1,
+    height: 60,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  digit: {
+    fontSize: 28,
+    lineHeight: 34
+  }
+})
+
+export type { NumPadKey }
