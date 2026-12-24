@@ -5,6 +5,7 @@ import { NETWORK } from '@/config/network'
 import type { TranslationKey } from '@/locales'
 
 import { type Bolt11, decodeBolt11 } from './bolt11'
+import { parseSats } from './number'
 
 /** Things that can be read but not paid from here */
 type UnsupportedReason =
@@ -108,13 +109,15 @@ function fromDecoded(
         ? { type: 'invoice', invoice }
         : { type: 'unsupported', reason: 'network' }
     }
-    case 'bitcoin-address':
+    case 'bitcoin-address': {
+      const sats = parseSats(amount)
       return {
         type: 'onchain',
         address: destination.value,
-        ...(amount && { amount }),
+        ...(sats && { amount: sats }),
         ...(description && { description })
       }
+    }
     case 'lnaddress':
       return fromLightningAddress(destination.value)
     case 'lnurl':

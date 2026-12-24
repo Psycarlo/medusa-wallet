@@ -1,4 +1,5 @@
 const MAX_DECIMAL_PLACES = 8
+const MAX_SATS = 21_000_000 * 100_000_000
 
 /** Number of decimal places of a value, up to 8 (satoshi precision) */
 function getDecimalPlaces(value: number) {
@@ -19,4 +20,10 @@ function getPercentageChange(oldValue: number, newValue: number) {
   return Number((((newValue - oldValue) / oldValue) * 100).toFixed(2))
 }
 
-export { getDecimalPlaces, getPercentageChange }
+/** Sats that a link or a QR code asks for, `0` when there can't be that many */
+function parseSats(value: string | number | undefined) {
+  const sats = Math.floor(Number(value))
+  return sats > 0 && sats <= MAX_SATS ? sats : 0
+}
+
+export { getDecimalPlaces, getPercentageChange, parseSats }

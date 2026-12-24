@@ -4,6 +4,7 @@ import type { SwapSource } from '@/machines/swap'
 import { useSwapServerStore } from '@/store/swapServer'
 import { findSwapAmount, getSwapQuote, getSwapRange } from '@/swaps/quote'
 import { parseDestination } from '@/utils/destination'
+import { parseSats } from '@/utils/number'
 import { findWallet } from '@/utils/wallet'
 
 import useBitcoinAddress from './query/useBitcoinAddress'
@@ -32,7 +33,7 @@ type SwapAmount = {
 }
 
 function getAmount({ address, amount }: SwapParams): SwapAmount {
-  return { sats: Math.floor(Number(amount)) || 0, isArrival: !!address }
+  return { sats: parseSats(amount), isArrival: !!address }
 }
 
 function getSource(params: SwapParams, direction: SwapDirection): SwapSource {
@@ -47,7 +48,9 @@ function useSwapForm(params: SwapParams) {
   const phone = useSwapBalance()
   const maxReceive = useSwapServerStore((state) => state.maxReceive)
 
-  const [direction, setDirection] = useState(params.direction ?? 'toOnchain')
+  const [direction, setDirection] = useState<SwapDirection>(
+    params.direction === 'toLightning' ? 'toLightning' : 'toOnchain'
+  )
   const [walletId, setWalletId] = useState(params.walletId)
   const [text, setText] = useState(params.address ?? '')
   const [amount, setAmount] = useState(() => getAmount(params))
@@ -115,6 +118,8 @@ function useSwapForm(params: SwapParams) {
     sats,
     setSats: (value: number) => setAmount({ sats: value, isArrival: false }),
     held,
+    /** Nothing to send: the bitcoin arrived outside of a swap */
+    isDeposited: source === 'deposit' && (phone.data?.deposited ?? 0) >= sats,
     server,
     quote: quoteFor(sats),
     range

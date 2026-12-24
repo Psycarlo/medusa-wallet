@@ -1,4 +1,8 @@
-import { getDecimalPlaces, getPercentageChange } from '@/utils/number'
+import {
+  getDecimalPlaces,
+  getPercentageChange,
+  parseSats
+} from '@/utils/number'
 
 describe('number utils', () => {
   it.each([
@@ -24,5 +28,19 @@ describe('number utils', () => {
     [0.93, 0.94, 1.08]
   ])('should measure the change from %d to %d', (from, to, change) => {
     expect(getPercentageChange(from, to)).toBe(change)
+  })
+
+  it.each([
+    ['60000', 60_000],
+    [1.9, 1],
+    [2_100_000_000_000_000, 2_100_000_000_000_000],
+    [2_100_000_000_000_001, 0],
+    ['1e300', 0],
+    [Infinity, 0],
+    [-5, 0],
+    ['all of it', 0],
+    [undefined, 0]
+  ])('should read the sats of %s', (value, sats) => {
+    expect(parseSats(value)).toBe(sats)
   })
 })

@@ -93,7 +93,7 @@ function SwapForm() {
 
   function getStartText() {
     if (toAddress && !address) return t('swap.enterAddress')
-    if (source === 'deposit') return t('swap.getAddress')
+    if (source === 'deposit' && !form.isDeposited) return t('swap.getAddress')
     return t('swap.start', { amount: amounts.withUnit(sats) })
   }
 

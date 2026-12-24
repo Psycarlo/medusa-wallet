@@ -36,7 +36,9 @@ const DONE_MESSAGES: Record<PinPurpose, TranslationKey> = {
 /** Links can open this screen: a PIN is never replaced without asking for it */
 function getPurpose(requested: PinPurpose | undefined, hasPin: boolean) {
   if (!hasPin) return 'create'
-  return !requested || requested === 'create' ? 'change' : requested
+  return requested === 'disable' || requested === 'biometric'
+    ? requested
+    : 'change'
 }
 
 export default function Pin() {
