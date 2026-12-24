@@ -140,6 +140,7 @@
     "emailInvalid": "This email is not valid",
     "emailTaken": "This email already has an account",
     "invoiceExpired": "This invoice expired. Ask for a new one.",
+    "invoiceFailed": "Your server doesn't try the same invoice twice. Ask for a new one.",
     "lightningAddress": "This is not a Lightning address",
     "lnbitsServer": "No LNbits server answers there",
     "network": "The server can't be reached. Check your connection.",

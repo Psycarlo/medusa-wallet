@@ -16,6 +16,8 @@ const REASONS: [pattern: RegExp, key: TranslationKey][] = [
   [/insufficient balance|must reserve/i, 'errors.balance'],
   [/already (?:been )?paid/i, 'errors.alreadyPaid'],
   [/expired/i, 'errors.invoiceExpired'],
+  // One that failed stays failed, also for the other wallets of the server
+  [/retrying is not possible|payment already exists/i, 'errors.invoiceFailed'],
   [/no route|route_not_found|unable to find a path/i, 'errors.noRoute']
 ]
 

@@ -11,6 +11,11 @@ describe('getErrorKey', () => {
     ['You must reserve at least (10  sat)', 'errors.balance'],
     ['Internal invoice already paid.', 'errors.alreadyPaid'],
     ['Invoice expired', 'errors.invoiceExpired'],
+    [
+      'Payment is failed node, retrying is not possible.',
+      'errors.invoiceFailed'
+    ],
+    ['Payment already exists', 'errors.invoiceFailed'],
     ['Payment failed: FAILURE_REASON_NO_ROUTE no route', 'errors.noRoute']
   ])('should explain: %s', (detail, key) => {
     expect(getErrorKey(new ApiError('server', { detail }))).toBe(key)

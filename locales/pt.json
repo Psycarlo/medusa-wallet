@@ -140,6 +140,7 @@
     "emailInvalid": "Este email não é válido",
     "emailTaken": "Este email já tem conta",
     "invoiceExpired": "Esta fatura expirou. Pede uma nova.",
+    "invoiceFailed": "O teu servidor não tenta a mesma fatura duas vezes. Pede uma nova.",
     "lightningAddress": "Isto não é um endereço Lightning",
     "lnbitsServer": "Nenhum servidor LNbits responde aí",
     "network": "Não foi possível contactar o servidor. Verifica a tua ligação.",
