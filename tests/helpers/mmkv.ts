@@ -1,6 +1,8 @@
 /**
  * MMKV in memory. Unlike the one that comes with the library, storages with
  * the same id share their content and need the right encryption key.
+ * `importAllFrom` is left out on purpose: on a phone, its values are gone once
+ * the storage they came from is deleted.
  */
 type Value = string | number | boolean
 type File = { encryptionKey?: string; values: Map<string, Value> }
@@ -34,11 +36,6 @@ function createMMKV({ id, encryptionKey }: Configuration) {
     getNumber: (key: string) => read<number>(key, 'number'),
     getBoolean: (key: string) => read<boolean>(key, 'boolean'),
     getAllKeys: () => [...values.keys()],
-    importAllFrom: (other: { getAllKeys: () => string[]; id: string }) => {
-      const source = files.get(other.id)?.values ?? new Map<string, Value>()
-      for (const [key, value] of source) values.set(key, value)
-      return source.size
-    },
     id
   }
 }

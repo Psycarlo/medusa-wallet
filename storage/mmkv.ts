@@ -1,6 +1,11 @@
 import { getRandomBytes } from 'expo-crypto'
 import { Networking } from 'react-native'
-import { createMMKV, deleteMMKV, existsMMKV } from 'react-native-mmkv'
+import {
+  createMMKV,
+  deleteMMKV,
+  existsMMKV,
+  type MMKV
+} from 'react-native-mmkv'
 import type { StateStorage } from 'zustand/middleware'
 
 import { getSecret, setSecret } from './secure'
@@ -18,6 +23,23 @@ function createEncryptionKey() {
   return Array.from(getRandomBytes(16), (byte) =>
     byte.toString(16).padStart(2, '0')
   ).join('')
+}
+
+/**
+ * Copies the values one by one. `importAllFrom` keeps small values as pointers
+ * into the file they came from, so deleting that file closes the app.
+ */
+function copyLegacyStorage(to: MMKV) {
+  const legacy = createMMKV({ id: LEGACY_STORAGE_ID })
+
+  for (const key of legacy.getAllKeys()) {
+    // The only one that is not a text
+    const value =
+      key === LAST_BACKGROUND_TIMESTAMP_KEY
+        ? legacy.getNumber(key)
+        : legacy.getString(key)
+    if (value !== undefined) to.set(key, value)
+  }
 }
 
 /**
@@ -43,7 +65,7 @@ function openStorage() {
   // Copy first, delete after: closing the app halfway only repeats the copy
   if (existsMMKV(LEGACY_STORAGE_ID)) {
     if (!encryptedStorage.getBoolean(MIGRATED_KEY)) {
-      encryptedStorage.importAllFrom(createMMKV({ id: LEGACY_STORAGE_ID }))
+      copyLegacyStorage(encryptedStorage)
       encryptedStorage.set(MIGRATED_KEY, true)
     }
     // They had the access token

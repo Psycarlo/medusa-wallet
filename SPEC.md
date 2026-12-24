@@ -130,8 +130,10 @@ Notes:
 
 1. **Encrypt local storage.** The access token and the wallet `adminkey` (which
    can spend) are stored as plain text in MMKV (read). This also breaks the rule
-   in `AGENTS.md`. Create a random key in `expo-secure-store` and encrypt the
-   existing storage in place with MMKV's `encrypt`. Users stay signed in.
+   in `AGENTS.md`. Create a random key in `expo-secure-store` and copy the values
+   one by one to an encrypted storage, then delete the old one. MMKV's
+   `importAllFrom` can't be used: its values are gone with the file they came
+   from. Users stay signed in.
 2. **Turn off Android backup** (`android.allowBackup: false`), so none of this
    reaches a cloud backup.
 3. **Guard every screen while locked.** Only the tabs check the session, and
