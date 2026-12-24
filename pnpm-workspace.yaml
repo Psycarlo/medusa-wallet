@@ -2,6 +2,8 @@ nodeLinker: hoisted
 
 allowBuilds:
   '@parcel/watcher': false
+  '@secondts/bark-react-native': true
+  '@shopify/react-native-skia': true
   unrs-resolver: true
 
 minimumReleaseAgeExclude:
@@ -22,3 +24,4 @@ minimumReleaseAgeExclude:
   - expo@58.1.5
   - jest-expo@58.0.18
   - knip@6.58.0
+  - bitcoin-decoder@0.11.0

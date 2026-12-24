@@ -16,5 +16,12 @@
     ],
     "internalPattern": ["@/"]
   },
-  "ignorePatterns": [".expo", "ios", "android", "dist", "pnpm-lock.yaml"]
+  "ignorePatterns": [
+    ".expo",
+    "ios",
+    "android",
+    "dist",
+    "pnpm-lock.yaml",
+    "config/splash.json"
+  ]
 }

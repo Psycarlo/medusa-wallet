@@ -25,8 +25,43 @@
     "react/style-prop-object": ["error", { "allow": ["StatusBar"] }],
     "import/no-unassigned-import": "off",
     "oxc/no-map-spread": "off",
+    "no-restricted-imports": "off",
+    "promise/always-return": "off",
     "promise/no-callback-in-promise": "off",
-    "no-underscore-dangle": "off"
+    "no-underscore-dangle": "off",
+    "unicorn/no-array-sort": "off",
+    "no-restricted-properties": [
+      "error",
+      {
+        "property": "toSorted",
+        "message": "Hermes does not have it. Copy the array and use sort()."
+      }
+    ]
   },
+  "overrides": [
+    {
+      "files": ["tests/regtest/**"],
+      "rules": {
+        "no-await-in-loop": "off"
+      }
+    },
+    {
+      "files": ["app/**", "components/**", "hooks/**", "layouts/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "@/locales",
+                "importNames": ["t"],
+                "message": "Use the `useT` hook, so the text follows the language."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
   "ignorePatterns": [".expo", "ios", "android", "dist", "expo-env.d.ts"]
 }
