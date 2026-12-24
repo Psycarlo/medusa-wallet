@@ -15,6 +15,8 @@ with your own.
 - PIN and biometric lock, hidden balance, encrypted storage
 - English and Portuguese
 
+![The splash, the wallet, its activity and the bridge](docs/screens.png)
+
 ## Install
 
 Download the APK from the
