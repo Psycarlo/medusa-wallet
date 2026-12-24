@@ -5,7 +5,7 @@ import type { SupportedBitcoinUnits } from '@/config/bitcoin'
 import type { SupportedFiatCurrencies } from '@/config/fiat'
 import type { SupportedLanguages } from '@/config/language'
 import { LNBITS_DEFAULT_URL } from '@/config/lnbits'
-import { changeLocale, i18n } from '@/locales'
+import { changeLocale, getDeviceCurrency, getDeviceLanguage } from '@/locales'
 import {
   type AppLockEvent,
   type AppLockMethod,
@@ -23,6 +23,10 @@ type SettingsState = {
   appLock: AppLockMethod
   lnbitsUrl: string
   displayLowValuePercentage: boolean
+  /** Dots instead of amounts, for when somebody is looking */
+  hideAmounts: boolean
+  /** Sats above which Home suggests a swap, `null` to never do it */
+  balanceReminder: number | null
 }
 
 type SettingsActions = {
@@ -31,33 +35,42 @@ type SettingsActions = {
   setFiatCurrency: (fiatCurrency: SettingsState['fiatCurrency']) => void
   updateAppLock: (event: AppLockEvent) => void
   setLnbitsUrl: (lnbitsUrl: SettingsState['lnbitsUrl']) => void
-  setDisplayLowValuePercentage: (
-    displayLowValuePercentage: SettingsState['displayLowValuePercentage']
+  toggleLowValuePercentage: () => void
+  toggleHideAmounts: () => void
+  setBalanceReminder: (
+    balanceReminder: SettingsState['balanceReminder']
   ) => void
 }
 
-/** v0 stored the app lock method as `pinEnabled` and `biometricEnabled` */
+/**
+ * - v0 stored the app lock method as `pinEnabled` and `biometricEnabled`
+ * - v1 did not have `hideAmounts` and `balanceReminder`
+ */
 function migrateSettingsState(persistedState: unknown, version: number) {
-  if (version >= 1) return persistedState as SettingsState
-
   const { pinEnabled, biometricEnabled, ...state } = (persistedState ??
     {}) as Partial<SettingsState> & LegacyAppLockFlags
 
   return {
+    hideAmounts: false,
+    balanceReminder: null,
     ...state,
-    appLock: migrateLegacyAppLock({ pinEnabled, biometricEnabled })
+    ...(version < 1 && {
+      appLock: migrateLegacyAppLock({ pinEnabled, biometricEnabled })
+    })
   } as SettingsState
 }
 
 const useSettingsStore = create<SettingsState & SettingsActions>()(
   persist(
     (set, get) => ({
-      language: i18n.locale as SupportedLanguages,
+      language: getDeviceLanguage(),
       bitcoinUnit: 'sats',
-      fiatCurrency: 'usd',
+      fiatCurrency: getDeviceCurrency(),
       appLock: 'none',
       lnbitsUrl: LNBITS_DEFAULT_URL,
       displayLowValuePercentage: false,
+      hideAmounts: false,
+      balanceReminder: null,
       setLanguage: (language) => {
         changeLocale(language)
         set({ language })
@@ -74,21 +87,26 @@ const useSettingsStore = create<SettingsState & SettingsActions>()(
       setLnbitsUrl: (lnbitsUrl) => {
         set({ lnbitsUrl })
       },
-      setDisplayLowValuePercentage: (displayLowValuePercentage) => {
-        set({ displayLowValuePercentage })
+      toggleLowValuePercentage: () => {
+        set({ displayLowValuePercentage: !get().displayLowValuePercentage })
+      },
+      toggleHideAmounts: () => {
+        set({ hideAmounts: !get().hideAmounts })
+      },
+      setBalanceReminder: (balanceReminder) => {
+        set({ balanceReminder })
       }
     }),
     {
       name: 'medusa-settings',
       storage: createJSONStorage(() => mmkvStorage),
-      version: 1,
-      migrate: migrateSettingsState,
-      // i18n starts in English: apply the saved language on startup
-      onRehydrateStorage: () => (state) => {
-        if (state) changeLocale(state.language)
-      }
+      version: 2,
+      migrate: migrateSettingsState
     }
   )
 )
 
-export { migrateSettingsState, useSettingsStore }
+// Texts outside React follow the saved language from the first one
+changeLocale(useSettingsStore.getState().language)
+
+export { useSettingsStore }

@@ -17,6 +17,16 @@ describe('url utils', () => {
       )
     })
 
+    it('should add the scheme when it is missing', () => {
+      expect(normalizeBaseUrl('lnbits.example.com')).toBe(
+        'https://lnbits.example.com'
+      )
+      expect(normalizeBaseUrl('http://192.168.1.10:5000')).toBe(
+        'http://192.168.1.10:5000'
+      )
+      expect(normalizeBaseUrl(' ')).toBe('')
+    })
+
     it('should keep urls that are already normalized', () => {
       expect(normalizeBaseUrl('https://wallet.medusa.bz')).toBe(
         'https://wallet.medusa.bz'

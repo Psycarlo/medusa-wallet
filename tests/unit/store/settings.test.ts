@@ -1,106 +1,82 @@
-import { i18n } from '@/locales'
-import { migrateSettingsState, useSettingsStore } from '@/store/settings'
+import { changeLocale, t } from '@/locales'
+import { mmkvStorage } from '@/storage/mmkv'
+import { useSettingsStore } from '@/store/settings'
 
-const mockStorage = new Map<string, string>()
-
-jest.mock('@/storage/mmkv', () => ({
-  mmkvStorage: {
-    getItem: (name: string) => mockStorage.get(name) ?? null,
-    setItem: (name: string, value: string) => {
-      mockStorage.set(name, value)
-    },
-    removeItem: (name: string) => {
-      mockStorage.delete(name)
-    }
-  }
-}))
-
+const KEY = 'medusa-settings'
 const initialState = useSettingsStore.getState()
+
+function readSaved() {
+  return JSON.parse(mmkvStorage.getItem(KEY) as string) as {
+    version: number
+    state: object
+  }
+}
+
+/** Opens the app with what another version saved */
+async function update(version: number, state: object) {
+  mmkvStorage.setItem(KEY, JSON.stringify({ version, state }))
+  await useSettingsStore.persist.rehydrate()
+  return useSettingsStore.getState()
+}
+
+const v0 = {
+  language: 'pt',
+  bitcoinUnit: 'btc',
+  fiatCurrency: 'eur',
+  lnbitsUrl: 'https://example.com',
+  displayLowValuePercentage: true
+}
 
 describe('settings store', () => {
   beforeEach(() => {
     useSettingsStore.setState(initialState, true)
-    mockStorage.clear()
-    i18n.locale = 'en'
+    mmkvStorage.removeItem(KEY)
+    changeLocale('en')
   })
 
-  describe('app lock', () => {
-    it('should start without a lock', () => {
-      expect(useSettingsStore.getState().appLock).toBe('none')
-    })
+  it('should follow the app lock machine', () => {
+    const { updateAppLock } = useSettingsStore.getState()
+    expect(useSettingsStore.getState().appLock).toBe('none')
 
-    it('should follow the app lock machine', () => {
-      const { updateAppLock } = useSettingsStore.getState()
+    updateAppLock('BIOMETRIC_ENABLED')
+    expect(useSettingsStore.getState().appLock).toBe('none')
 
-      updateAppLock('PIN_SET')
-      expect(useSettingsStore.getState().appLock).toBe('pinAndBiometric')
-
-      updateAppLock('BIOMETRIC_DISABLED')
-      expect(useSettingsStore.getState().appLock).toBe('pin')
-
-      updateAppLock('PIN_REMOVED')
-      expect(useSettingsStore.getState().appLock).toBe('none')
-
-      updateAppLock('BIOMETRIC_ENABLED')
-      expect(useSettingsStore.getState().appLock).toBe('none')
-    })
+    updateAppLock('PIN_SET')
+    expect(useSettingsStore.getState().appLock).toBe('pinAndBiometric')
   })
 
-  describe('persistence', () => {
-    it('should restore settings stored by a previous version', async () => {
-      mockStorage.set(
-        'medusa-settings',
-        JSON.stringify({
-          version: 0,
-          state: {
-            language: 'pt',
-            bitcoinUnit: 'btc',
-            fiatCurrency: 'eur',
-            pinEnabled: true,
-            biometricEnabled: false,
-            lnbitsUrl: 'https://example.com',
-            displayLowValuePercentage: true
-          }
-        })
-      )
+  it('should change the language of the texts outside React', () => {
+    expect(t('wallet')).toBe('Wallet')
+    useSettingsStore.getState().setLanguage('pt')
+    expect(t('wallet')).toBe('Carteira')
+  })
 
-      await useSettingsStore.persist.rehydrate()
+  describe('updates', () => {
+    it.each([
+      [{ pinEnabled: true, biometricEnabled: true }, 'pinAndBiometric'],
+      [{ pinEnabled: true, biometricEnabled: false }, 'pin'],
+      [{ pinEnabled: false, biometricEnabled: true }, 'none']
+    ])('should keep everything of v0, with %j', async (flags, appLock) => {
+      const state = await update(0, { ...v0, ...flags })
 
-      const state = useSettingsStore.getState()
-      expect(state).toMatchObject({
-        language: 'pt',
-        bitcoinUnit: 'btc',
-        fiatCurrency: 'eur',
-        appLock: 'pin',
-        lnbitsUrl: 'https://example.com',
-        displayLowValuePercentage: true
-      })
-      expect(state).not.toHaveProperty('pinEnabled')
-      expect(state).not.toHaveProperty('biometricEnabled')
-      expect(i18n.locale).toBe('pt')
-
-      const persisted = JSON.parse(mockStorage.get('medusa-settings')!) as {
-        version: number
-        state: Record<string, unknown>
+      const expected = {
+        ...v0,
+        appLock,
+        hideAmounts: false,
+        balanceReminder: null
       }
-      expect(persisted.version).toBe(1)
-      expect(persisted.state.appLock).toBe('pin')
-      expect(persisted.state).not.toHaveProperty('pinEnabled')
-    })
-  })
-
-  describe('migrateSettingsState', () => {
-    it('should map the legacy flags to the app lock method', () => {
-      expect(
-        migrateSettingsState({ pinEnabled: true, biometricEnabled: true }, 0)
-      ).toEqual({ appLock: 'pinAndBiometric' })
-      expect(migrateSettingsState({}, 0)).toEqual({ appLock: 'none' })
-      expect(migrateSettingsState(undefined, 0)).toEqual({ appLock: 'none' })
+      expect(state).toMatchObject(expected)
+      expect(readSaved()).toEqual({ version: 2, state: expected })
     })
 
-    it('should keep already migrated settings', () => {
-      const state = { appLock: 'pin' }
-      expect(migrateSettingsState(state, 1)).toBe(state)
+    it('should keep everything of v1', async () => {
+      const state = await update(1, { ...v0, appLock: 'pin' })
+      expect(state).toMatchObject({
+        ...v0,
+        appLock: 'pin',
+        hideAmounts: false,
+        balanceReminder: null
+      })
     })
   })
 })

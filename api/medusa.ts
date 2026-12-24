@@ -1,51 +1,33 @@
 import { MAX_PRICE_TIME_DIFFERENCE } from '@/config/medusa'
-import { SATOSHIS_IN_BITCOIN } from '@/constants/btc'
-import { TimestampPriceSchema } from '@/schemas/medusa'
+import { MedusaPriceSchema } from '@/schemas/prices'
+import type { FiatPrices } from '@/types/fiat'
+
+import { request } from './http'
 
 const BASE_URL = 'https://api.medusa.bz'
 const API_URL = `${BASE_URL}/v1`
+// TODO: serve prices without credentials: these ones are public in this repo
 const USERNAME = 'medusa'
 const PASSWORD = '1qsVbvTYxNtrrZgA'
 
 const credentials = btoa(`${USERNAME}:${PASSWORD}`)
 
-const headers = {
-  'Content-Type': 'application/json',
-  Authorization: `Basic ${credentials}`
-}
+const headers = { Authorization: `Basic ${credentials}` }
 
-/** Bitcoin price in every supported fiat currency at `timestamp` (seconds) */
-async function getBitcoinPricesAt(timestamp: number) {
-  const response = await fetch(
+/**
+ * Bitcoin price in every supported fiat currency at `timestamp` (seconds), or
+ * `null` when the API has none close to that time.
+ */
+async function getPrices(timestamp: number): Promise<FiatPrices | null> {
+  const { unix_time: priceTime, bitcoin } = await request(
     `${API_URL}/btcPriceAll?unix_time=${timestamp}`,
-    {
-      headers,
-      method: 'GET'
-    }
+    { schema: MedusaPriceSchema, headers }
   )
-  if (!response.ok) throw new Error('Unable to get bitcoin prices')
 
-  const json = await response.json()
+  // The API always answers with the closest price it has
+  if (Math.abs(priceTime - timestamp) > MAX_PRICE_TIME_DIFFERENCE) return null
 
-  const data = TimestampPriceSchema.parse(json)
-
-  if (Math.abs(data.unix_time - timestamp) > MAX_PRICE_TIME_DIFFERENCE)
-    throw new Error('No bitcoin price for that time')
-
-  return data.bitcoin
+  return bitcoin
 }
 
-async function getPricesAt(sats: number, timestamp: number) {
-  const prices = await getBitcoinPricesAt(timestamp)
-
-  for (const fiat in prices) {
-    const currency = fiat as keyof typeof prices
-    prices[currency] = Number(
-      ((sats / SATOSHIS_IN_BITCOIN) * prices[currency]).toFixed(2)
-    )
-  }
-
-  return prices
-}
-
-export default { getBitcoinPricesAt, getPricesAt }
+export default { getPrices }

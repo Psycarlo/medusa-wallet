@@ -1,90 +1,76 @@
-import {
-  type Paylink as LnbitsPaylink,
-  type Payment,
-  type Wallet as LnbitsWallet
-} from '@/types/lnbits'
-import { type Paylink } from '@/types/paylink'
-import { type Unpacked } from '@/types/utils'
-import { type Wallet } from '@/types/wallet'
+import type { z } from 'zod'
 
-function fromLnbitsWalletToWallet(lnbitsWallet: LnbitsWallet): Wallet {
+import { SUPPORTED_FIAT_CURRENCIES } from '@/config/fiat'
+import { PAYLINK_DESCRIPTION } from '@/config/paylink'
+import type { PaymentSchema, WalletSchema } from '@/schemas/lnbits'
+import type { FiatPrices } from '@/types/fiat'
+import type { SuccessAction } from '@/types/lnurl'
+import type { PaymentState, Transaction } from '@/types/transaction'
+import type { Wallet } from '@/types/wallet'
+
+const HAS_TIME_ZONE = /(?:z|[+-]\d{2}:?\d{2})$/i
+
+/** Old LNbits versions send UTC times without saying so */
+function toTimestamp(date: string) {
+  return new Date(HAS_TIME_ZONE.test(date) ? date : `${date}Z`).getTime()
+}
+
+function toWallet(wallet: z.infer<typeof WalletSchema>): Wallet {
   return {
-    id: lnbitsWallet.id,
-    name: lnbitsWallet.name,
-    adminkey: lnbitsWallet.adminkey,
-    inkey: lnbitsWallet.inkey,
-    balance: lnbitsWallet.balance_msat / 1000,
-    transactions: [],
-    createdAt: new Date(lnbitsWallet.created_at).getTime(),
-    updatedAt: new Date(lnbitsWallet.updated_at).getTime()
+    id: wallet.id,
+    name: wallet.name,
+    adminkey: wallet.adminkey,
+    inkey: wallet.inkey,
+    balance: wallet.balance_msat / 1000,
+    createdAt: toTimestamp(wallet.created_at),
+    color: wallet.extra?.color ?? undefined
   }
 }
 
-function fromLnbitsPaymentToTransaction(
-  lnbitsPayment: Payment
-): Unpacked<NonNullable<Wallet['transactions']>> {
+/** Unknown states count as pending: only the server can call a payment failed */
+function toPaymentState(status: string | null | undefined): PaymentState {
+  return status === 'success' || status === 'failed' ? status : 'pending'
+}
+
+type Extra = z.infer<typeof PaymentSchema>['extra']
+
+function toSuccessAction(extra: Extra): SuccessAction | undefined {
+  const { message, description, url } = extra?.success_action ?? {}
+  const text = message ?? description ?? ''
+  if (url?.startsWith('https://')) return { message: text, url }
+  return text ? { message: text } : undefined
+}
+
+/** What people wrote. Payments to an address only have a fixed text */
+function toNote({ memo, extra }: z.infer<typeof PaymentSchema>) {
+  const text = memo?.trim() === PAYLINK_DESCRIPTION ? '' : memo?.trim()
+  return extra?.comment?.trim() || text || undefined
+}
+
+function toTransaction(payment: z.infer<typeof PaymentSchema>): Transaction {
   return {
-    id: lnbitsPayment.payment_hash,
-    type: lnbitsPayment.amount > 0 ? 'in' : 'out',
-    sats: Math.abs(lnbitsPayment.amount / 1000),
-    note: lnbitsPayment.memo ?? undefined,
-    timestamp: new Date(lnbitsPayment.time).getTime(),
-    walletId: lnbitsPayment.wallet_id,
-    bolt11: lnbitsPayment.bolt11,
-    fee: lnbitsPayment.fee / 1000
+    id: payment.payment_hash,
+    type: payment.amount > 0 ? 'in' : 'out',
+    state: toPaymentState(payment.status),
+    sats: Math.abs(payment.amount) / 1000,
+    fee: Math.abs(payment.fee) / 1000,
+    note: toNote(payment),
+    timestamp: toTimestamp(payment.time),
+    walletId: payment.wallet_id,
+    bolt11: payment.bolt11,
+    preimage: payment.preimage ?? undefined,
+    successAction: toSuccessAction(payment.extra)
   }
 }
 
-function fromLnbitsPaylinkToPaylink(paylink: LnbitsPaylink): Paylink {
-  return {
-    id: paylink.id,
-    username: paylink.username ?? '',
-    min: paylink.min,
-    max: paylink.max,
-    commentChars: paylink.comment_chars,
-    lnurl: paylink.lnurl
+/** `{ USD: 1 }` -> `{ usd: 1 }`, without the currencies that have no price */
+function toFiatPrices(prices: Record<string, number>): FiatPrices {
+  const result: FiatPrices = {}
+  for (const currency of SUPPORTED_FIAT_CURRENCIES) {
+    const price = prices[currency.toUpperCase()]
+    if (price && price > 0) result[currency] = price
   }
+  return result
 }
 
-function getOldestWallet(wallets: Wallet[] | undefined) {
-  if (!wallets || wallets.length === 0) return undefined
-
-  return wallets.reduce((oldest, current) =>
-    new Date(current.createdAt) < new Date(oldest.createdAt) ? current : oldest
-  )
-}
-
-type LnAddress = {
-  username: string
-  domain: string
-}
-
-function lnaddress(lnaddress: string): LnAddress | false {
-  const parts = lnaddress.split('@')
-
-  if (parts.length !== 2) return false
-
-  const [username, domain] = parts
-
-  if (
-    username.length === 0 ||
-    domain.length === 0 ||
-    !domain.includes('.') ||
-    username.trim() === '' ||
-    domain.trim() === ''
-  )
-    return false
-
-  const domainRegex = /^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/
-  if (!domainRegex.test(domain)) return false
-
-  return { username, domain }
-}
-
-export default {
-  fromLnbitsWalletToWallet,
-  fromLnbitsPaymentToTransaction,
-  fromLnbitsPaylinkToPaylink,
-  getOldestWallet,
-  lnaddress
-}
+export default { toFiatPrices, toPaymentState, toTransaction, toWallet }

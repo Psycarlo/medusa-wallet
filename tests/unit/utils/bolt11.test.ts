@@ -1,20 +1,41 @@
-import bolt11 from '@/utils/bolt11'
+import {
+  AMOUNTLESS_INVOICE,
+  INVOICE,
+  SIGNET_INVOICE
+} from '@/tests/helpers/fixtures'
+import { decodeBolt11 } from '@/utils/bolt11'
 
-describe('bolt11 utils', () => {
-  describe('decode', () => {
-    it('should decode lnbc payment request', () => {
-      const request =
-        'lightning:LNBC1U1PNHAJ3VPP5K4K9UQHX0PPFS4PK9X4GNLA4T4Z4ZSKP5UGYZQ9XPJK9P6EZC2CSDQ5GCS9JMM4YPXK7MN90YSSCQZZSXQR4RQSP5URCZ7VTJNS3DH0WU96NTA5TTSSZLYNUD38WZUY4XS0KKRU5S2UCQ9P4GQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQPQYSGQ9WMJKPC3XFV2TJN0U6DLQJ4VX73Q0ZTZ9LUWTSRMTXKEL4LZP52JL90N3UEUKH7L04J639LZSTXW8MM4NZE2MXX0KJXWFEG2KCSVQGSPM76DHL'
-      const parsedRequest = request.split(':')[1]
-
-      const result = bolt11.decode(parsedRequest)
-
-      const dTag = result.data.tags.find((tag) => tag.type === 'd')
-
-      expect(dTag).toBeDefined()
-      expect(dTag.value).toBe('F You Money!')
-
-      expect(result.human_readable_part.amount).toBe(100000)
+describe('decodeBolt11', () => {
+  it('should read an invoice', () => {
+    expect(decodeBolt11(INVOICE.bolt11)).toEqual({
+      bolt11: INVOICE.bolt11,
+      paymentHash: INVOICE.paymentHash,
+      amountMsat: INVOICE.sats * 1000,
+      description: INVOICE.description,
+      expiresAt: INVOICE.expiresAt
     })
+  })
+
+  it('should give the same for a QR code or a link', () => {
+    const invoice = decodeBolt11(INVOICE.bolt11)
+    expect(decodeBolt11(`LIGHTNING:${INVOICE.bolt11.toUpperCase()}`)).toEqual(
+      invoice
+    )
+    expect(decodeBolt11(` ${INVOICE.bolt11}\n`)).toEqual(invoice)
+  })
+
+  it('should know when there is no amount', () => {
+    expect(decodeBolt11(AMOUNTLESS_INVOICE)).toMatchObject({
+      amountMsat: null,
+      // One hour, when the invoice does not say it
+      expiresAt: (1_496_314_658 + 3600) * 1000
+    })
+  })
+
+  it('should refuse what is not an invoice of this network', () => {
+    expect(decodeBolt11(SIGNET_INVOICE)).toBeNull()
+    expect(decodeBolt11(INVOICE.bolt11.slice(0, -1))).toBeNull()
+    expect(decodeBolt11('lnbc')).toBeNull()
+    expect(decodeBolt11('')).toBeNull()
   })
 })

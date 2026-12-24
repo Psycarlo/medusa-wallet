@@ -1,23 +1,16 @@
-const headers = {
-  Accept: 'application/vnd.github+json'
+import { z } from 'zod'
+
+import { request } from './http'
+
+const RELEASES_URL =
+  'https://api.github.com/repos/Psycarlo/medusa-wallet/releases/latest'
+
+async function getLatestVersion() {
+  const { tag_name: tagName } = await request(RELEASES_URL, {
+    schema: z.object({ tag_name: z.string() }),
+    headers: { Accept: 'application/vnd.github+json' }
+  })
+  return tagName.replace(/^v/, '')
 }
 
-async function getMedusaLatestRelease() {
-  const response = await fetch(
-    'https://api.github.com/repos/Psycarlo/medusa-wallet/releases/latest',
-    {
-      headers
-    }
-  )
-
-  const json = await response.json()
-
-  if (response.ok) {
-    if (!json.tag_name) throw new Error('Latest release not found')
-    return json.tag_name as string
-  } else {
-    throw new Error('Latest release not found')
-  }
-}
-
-export default { getMedusaLatestRelease }
+export default { getLatestVersion }

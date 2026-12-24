@@ -1,28 +1,28 @@
-import number from '@/utils/number'
+import { getDecimalPlaces, getPercentageChange } from '@/utils/number'
 
 describe('number utils', () => {
-  describe('getDecimalPlaces', () => {
-    it('should return correct number of decimal places', () => {
-      expect(number.getDecimalPlaces(Infinity)).toBe(0)
-      expect(number.getDecimalPlaces(1)).toBe(0)
-      expect(number.getDecimalPlaces(0.1)).toBe(1)
-      expect(number.getDecimalPlaces(0.00009)).toBe(5)
-      expect(number.getDecimalPlaces(0.000007)).toBe(6)
-      expect(number.getDecimalPlaces(0.0000002)).toBe(7)
-      expect(number.getDecimalPlaces(0.00000001)).toBe(8)
-      expect(number.getDecimalPlaces(0.00000025)).toBe(8)
-      expect(number.getDecimalPlaces(0.000024975)).toBe(8)
-      expect(number.getDecimalPlaces(0.1 + 0.2)).toBe(1)
-    })
+  it.each([
+    [Infinity, 0],
+    [1, 0],
+    [0.1, 1],
+    [0.00009, 5],
+    [0.000007, 6],
+    [0.0000002, 7],
+    [0.00000001, 8],
+    [0.00000025, 8],
+    [0.000024975, 8],
+    [0.1 + 0.2, 1]
+  ])('should count the decimal places of %d', (value, places) => {
+    expect(getDecimalPlaces(value)).toBe(places)
   })
 
-  describe('getPercentageChange', () => {
-    it('should return correct percentage change', () => {
-      expect(number.getPercentageChange(50, 100)).toBe(100)
-      expect(number.getPercentageChange(100, 50)).toBe(-50)
-      expect(number.getPercentageChange(0, 100)).toBe(0)
-      expect(number.getPercentageChange(100, 104.1)).toBe(4.1)
-      expect(number.getPercentageChange(0.93, 0.94)).toBe(1.08)
-    })
+  it.each([
+    [50, 100, 100],
+    [100, 50, -50],
+    [0, 100, 0],
+    [100, 104.1, 4.1],
+    [0.93, 0.94, 1.08]
+  ])('should measure the change from %d to %d', (from, to, change) => {
+    expect(getPercentageChange(from, to)).toBe(change)
   })
 })

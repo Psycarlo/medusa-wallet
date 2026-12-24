@@ -1,13 +1,20 @@
-import type { Transaction } from './transaction'
-
 export type Wallet = {
   id: string
   name: string
   adminkey: string
   inkey: string
-  /** Wallet balance in satoshis */
+  /** Sats, can hold a fraction because fees are paid in millisats */
   balance: number
-  transactions: Transaction[]
+  /** Unix milliseconds */
   createdAt: number
-  updatedAt: number | null | undefined
+  /** Color saved on the server. LNbits has its own names, unknown to Medusa */
+  color?: string
+}
+
+export type User = {
+  id: string
+  username: string
+  email: string
+  /** Oldest first: the first one is the default wallet */
+  wallets: Wallet[]
 }

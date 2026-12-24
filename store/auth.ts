@@ -8,54 +8,39 @@ import {
   type SessionStatus,
   sessionTransition
 } from '@/machines/session'
-import { getItem, setItem } from '@/storage/encrypted'
 import { mmkvStorage } from '@/storage/mmkv'
+import { deleteSecret, getSecret, setSecret } from '@/storage/secure'
 
 type AuthState = {
   /** See `machines/session.ts` for the allowed transitions */
   status: SessionStatus
-  username: string
-  email: string
   accessToken: string
   pinRetries: number
-  /** PIN being created, waiting for its confirmation. Never persisted. */
-  newPin: string
-}
-
-type PersistedAuthState = Omit<AuthState, 'newPin'>
-
-type SignInData = {
-  accessToken: AuthState['accessToken']
-  username?: AuthState['username']
-  email?: AuthState['email']
 }
 
 type AuthActions = {
-  signIn: (data: SignInData) => void
+  signIn: (accessToken: string) => void
   signOut: () => void
   lock: () => void
   unlock: () => void
-  setUsername: (username: AuthState['username']) => void
-  setEmail: (email: AuthState['email']) => void
-  setPin: (pin: string) => Promise<void>
-  validatePin: (pin: string) => Promise<boolean>
-  setNewPin: (newPin: AuthState['newPin']) => void
+  setPin: (pin: string) => void
+  removePin: () => Promise<void>
+  validatePin: (pin: string) => boolean
   decrementPinRetries: () => void
   resetPinRetries: () => void
 }
 
-/** v0 stored the session as `firstTime`, `loggedOut` and `authTriggered` */
-function migrateAuthState(
-  persistedState: unknown,
-  version: number
-): PersistedAuthState {
-  const state = (persistedState ?? {}) as Partial<PersistedAuthState> &
+/**
+ * - v0 stored the session as `firstTime`, `loggedOut` and `authTriggered`
+ * - v1 also had `username` and `email`, now asked to the server
+ */
+function migrateAuthState(persistedState: unknown, version: number): AuthState {
+  const state = (persistedState ?? {}) as Partial<AuthState> &
     LegacySessionFlags
 
   return {
-    status: version < 1 ? migrateLegacySession(state) : state.status!,
-    username: state.username ?? '',
-    email: state.email ?? '',
+    status:
+      version < 1 || !state.status ? migrateLegacySession(state) : state.status,
     accessToken: state.accessToken ?? '',
     pinRetries: state.pinRetries ?? PIN_RETRIES
   }
@@ -65,26 +50,18 @@ const useAuthStore = create<AuthState & AuthActions>()(
   persist(
     (set, get) => ({
       status: 'onboarding',
-      username: '',
-      email: '',
       accessToken: '',
       pinRetries: PIN_RETRIES,
-      newPin: '',
-      signIn: ({ accessToken, username, email }) => {
-        const status = sessionTransition(get().status, 'SIGN_IN')
+      signIn: (accessToken) => {
         set({
-          status,
-          accessToken,
-          ...(username !== undefined && { username }),
-          ...(email !== undefined && { email })
+          status: sessionTransition(get().status, 'SIGN_IN'),
+          accessToken
         })
       },
       signOut: () => {
         set({
           status: sessionTransition(get().status, 'SIGN_OUT'),
           accessToken: '',
-          username: '',
-          email: '',
           pinRetries: PIN_RETRIES
         })
       },
@@ -97,22 +74,9 @@ const useAuthStore = create<AuthState & AuthActions>()(
           pinRetries: PIN_RETRIES
         })
       },
-      setUsername: (username) => {
-        set({ username })
-      },
-      setEmail: (email) => {
-        set({ email })
-      },
-      setPin: async (pin) => {
-        await setItem(PIN_KEY, pin)
-      },
-      validatePin: async (pin) => {
-        const savedPin = await getItem(PIN_KEY)
-        return pin === savedPin
-      },
-      setNewPin: (newPin) => {
-        set({ newPin })
-      },
+      setPin: (pin) => setSecret(PIN_KEY, pin),
+      removePin: () => deleteSecret(PIN_KEY),
+      validatePin: (pin) => !!pin && pin === getSecret(PIN_KEY),
       decrementPinRetries: () => {
         set({ pinRetries: get().pinRetries - 1 })
       },
@@ -123,12 +87,10 @@ const useAuthStore = create<AuthState & AuthActions>()(
     {
       name: 'medusa-auth',
       storage: createJSONStorage(() => mmkvStorage),
-      version: 1,
+      version: 2,
       migrate: migrateAuthState,
-      partialize: ({ status, username, email, accessToken, pinRetries }) => ({
+      partialize: ({ status, accessToken, pinRetries }) => ({
         status,
-        username,
-        email,
         accessToken,
         pinRetries
       })
@@ -136,4 +98,4 @@ const useAuthStore = create<AuthState & AuthActions>()(
   )
 )
 
-export { migrateAuthState, useAuthStore }
+export { useAuthStore }

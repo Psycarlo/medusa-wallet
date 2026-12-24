@@ -1,113 +1,113 @@
+import type { NumPadKey } from '@/components/MNumPad'
 import {
   amountReducer,
-  appendKey,
-  satsToUnit,
-  unitToSats
+  type AmountState,
+  appendKey
 } from '@/hooks/useAmountInput'
 
-describe('useAmountInput helpers', () => {
-  describe('unitToSats', () => {
-    it('should keep sats as integers', () => {
-      expect(unitToSats('1000', 'sats')).toBe(1000)
-      expect(unitToSats('0', 'sats')).toBe(0)
-    })
+/** Sats per unit of fiat */
+const rate = 1000
+const empty: AmountState = { mode: 'bitcoin', text: '0', sats: 0 }
 
-    it('should convert btc amounts to sats', () => {
-      expect(unitToSats('0.001', 'btc')).toBe(100_000)
-      expect(unitToSats('1', 'btc')).toBe(100_000_000)
-      expect(unitToSats('0.00000001', 'btc')).toBe(1)
-      expect(unitToSats('0.', 'btc')).toBe(0)
-    })
+function type(
+  keys: NumPadKey[],
+  state: AmountState = empty,
+  unit: 'sats' | 'btc' = 'sats'
+) {
+  return keys.reduce(
+    (current, key) => amountReducer(current, { type: 'key', key, rate, unit }),
+    state
+  )
+}
 
-    it('should handle invalid input', () => {
-      expect(unitToSats('', 'sats')).toBe(0)
-      expect(unitToSats('abc', 'btc')).toBe(0)
+describe('appendKey', () => {
+  it('should replace the leading zero', () => {
+    expect(appendKey('0', 5, 0)).toBe('5')
+    expect(appendKey('0', 0, 0)).toBe('0')
+    expect(appendKey('5', 0, 0)).toBe('50')
+  })
+
+  it('should delete digits down to zero', () => {
+    expect(appendKey('12', 'DEL', 0)).toBe('1')
+    expect(appendKey('1', 'DEL', 0)).toBe('0')
+    expect(appendKey('0', 'DEL', 0)).toBe('0')
+  })
+
+  it('should only allow decimals when there are', () => {
+    expect(appendKey('1', 'DECIMAL', 0)).toBe('1')
+    expect(appendKey('0', 'DECIMAL', 2)).toBe('0.')
+    expect(appendKey('1.', 'DECIMAL', 2)).toBe('1.')
+  })
+
+  it('should limit the digits', () => {
+    expect(appendKey('1.2', 3, 2)).toBe('1.23')
+    expect(appendKey('1.23', 4, 2)).toBe('1.23')
+    expect(appendKey('0.00000001', 1, 8)).toBe('0.00000001')
+    expect(appendKey('1234567890123456', 7, 0)).toBe('1234567890123456')
+  })
+})
+
+describe('amountReducer', () => {
+  it('should type sats', () => {
+    expect(type([1, 2, 0, 0])).toEqual({
+      mode: 'bitcoin',
+      text: '1200',
+      sats: 1200
     })
   })
 
-  describe('satsToUnit', () => {
-    it('should format sats', () => {
-      expect(satsToUnit(1000, 'sats')).toBe('1000')
+  it('should type bitcoin', () => {
+    expect(type([0, 'DECIMAL', 0, 0, 1], empty, 'btc')).toMatchObject({
+      text: '0.001',
+      sats: 100_000
     })
+    expect(type([1, 'DECIMAL'], empty, 'btc').sats).toBe(100_000_000)
+  })
 
-    it('should format btc without exponent notation or trailing zeros', () => {
-      expect(satsToUnit(1, 'btc')).toBe('0.00000001')
-      expect(satsToUnit(100_000, 'btc')).toBe('0.001')
-      expect(satsToUnit(100_000_000, 'btc')).toBe('1')
-      expect(satsToUnit(1_000_000_000, 'btc')).toBe('10')
-      expect(satsToUnit(0, 'btc')).toBe('0')
+  it('should type fiat', () => {
+    const fiat = amountReducer(empty, {
+      type: 'toggleMode',
+      rate,
+      unit: 'sats'
+    })
+    expect(type([2, 'DECIMAL', 5], fiat)).toEqual({
+      mode: 'fiat',
+      text: '2.5',
+      sats: 2500
     })
   })
 
-  describe('appendKey', () => {
-    it('should replace the leading zero', () => {
-      expect(appendKey('0', 5, 0)).toBe('5')
-      expect(appendKey('5', 0, 0)).toBe('50')
-    })
-
-    it('should delete digits down to zero', () => {
-      expect(appendKey('12', 'DEL', 0)).toBe('1')
-      expect(appendKey('1', 'DEL', 0)).toBe('0')
-    })
-
-    it('should only allow decimals when supported', () => {
-      expect(appendKey('1', ',', 0)).toBe('1')
-      expect(appendKey('1', ',', 2)).toBe('1.')
-      expect(appendKey('1.', ',', 2)).toBe('1.')
-    })
-
-    it('should limit decimal places', () => {
-      expect(appendKey('1.2', 3, 2)).toBe('1.23')
-      expect(appendKey('1.23', 4, 2)).toBe('1.23')
-      expect(appendKey('0.0000000', 1, 8)).toBe('0.00000001')
-      expect(appendKey('0.00000001', 1, 8)).toBe('0.00000001')
-    })
+  it('should keep the sats when changing between units', () => {
+    const toggle = { type: 'toggleMode', rate, unit: 'sats' } as const
+    const sats = type([1, 2, 3, 4])
+    const fiat = amountReducer(sats, toggle)
+    expect(fiat).toEqual({ mode: 'fiat', text: '1.23', sats: 1234 })
+    expect(amountReducer(fiat, toggle)).toEqual(sats)
   })
 
-  describe('amountReducer', () => {
-    const rate = 1000 // sats per fiat unit
-    const initial = { amountType: 'btc' as const, amount: '0', fiat: '0' }
-
-    it('should apply consecutive key presses in order', () => {
-      let state = amountReducer(initial, {
-        type: 'key',
-        key: 1,
-        rate,
-        unit: 'sats'
-      })
-      state = amountReducer(state, { type: 'key', key: 2, rate, unit: 'sats' })
-      state = amountReducer(state, { type: 'key', key: 0, rate, unit: 'sats' })
-      state = amountReducer(state, { type: 'key', key: 0, rate, unit: 'sats' })
-      expect(state.amount).toBe('1200')
-      expect(state.fiat).toBe('1.20')
+  it.each([
+    [1, '0.00000001'],
+    [100_000, '0.001'],
+    [1_000_000_000, '10'],
+    [0, '0']
+  ])('should write %i sats in bitcoin as %s', (sats, text) => {
+    const state = amountReducer(empty, {
+      type: 'setSats',
+      sats,
+      rate,
+      unit: 'btc'
     })
+    expect(state).toEqual({ mode: 'bitcoin', text, sats })
+  })
 
-    it('should sync sats when typing fiat', () => {
-      let state = amountReducer(initial, {
-        type: 'setAmountType',
-        amountType: 'fiat'
-      })
-      state = amountReducer(state, { type: 'key', key: 2, rate, unit: 'btc' })
-      expect(state.fiat).toBe('2')
-      expect(state.amount).toBe('0.00002')
-    })
-
-    it('should drop trailing zeros when switching to fiat', () => {
-      const state = amountReducer(
-        { amountType: 'btc', amount: '1', fiat: '0.00' },
-        { type: 'setAmountType', amountType: 'fiat' }
-      )
-      expect(state.fiat).toBe('0')
-    })
-
-    it('should not divide by a missing rate', () => {
-      const state = amountReducer(initial, {
-        type: 'key',
-        key: 5,
-        rate: 0,
-        unit: 'sats'
-      })
-      expect(state.fiat).toBe('0')
-    })
+  it('should not invent an amount without a price', () => {
+    const fiat = { ...empty, mode: 'fiat' as const }
+    expect(
+      amountReducer(fiat, { type: 'key', key: 5, rate: 0, unit: 'sats' })
+    ).toEqual({ mode: 'fiat', text: '5', sats: 0 })
+    expect(
+      amountReducer(type([5]), { type: 'toggleMode', rate: 0, unit: 'sats' })
+        .text
+    ).toBe('0')
   })
 })
