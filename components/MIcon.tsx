@@ -3,6 +3,8 @@ import Svg, { Path } from 'react-native-svg'
 import { type IconName, lineIcons, solidIcons } from '@/config/icons'
 import { Colors } from '@/styles'
 
+const icons = { ...lineIcons, ...solidIcons }
+
 type MIconProps = {
   name: IconName
   size?: number
@@ -16,7 +18,6 @@ export default function MIcon({
   color = Colors.white
 }: MIconProps) {
   const solid = name in solidIcons
-  const paths = { ...lineIcons, ...solidIcons }[name]
 
   return (
     <Svg
@@ -30,7 +31,7 @@ export default function MIcon({
       strokeLinejoin="round"
       accessible={false}
     >
-      {paths.map((d) => (
+      {icons[name].map((d) => (
         <Path key={d} d={d} />
       ))}
     </Svg>
