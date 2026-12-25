@@ -23,6 +23,8 @@ import MSpinner from './MSpinner'
 import MText from './MText'
 
 const SKELETON_ROWS = ['first', 'second', 'third', 'fourth']
+/** All that fits in a screen, so the rows do not come two by two */
+const FIRST_ROWS = { initialDrawBatchSize: 14 }
 
 type MPaymentListProps = {
   transactions: Transaction[]
@@ -146,6 +148,7 @@ export default function MPaymentList({
           </View>
         ) : null
       }
+      overrideProps={FIRST_ROWS}
       // New payments go on top, where they can be seen
       maintainVisibleContentPosition={{ disabled: true }}
       refreshControl={

@@ -196,9 +196,13 @@ export default function PayReview({
               )}
             </MDetail>
           )}
-          {hasTimer && !paying && !expired && (
+          {(invoice.isPending || hasTimer) && !expired && (
             <MDetail label={t('expiresIn')}>
-              <MTimer expiresAt={expiresAt} onExpire={handleExpire} />
+              {hasTimer ? (
+                <MTimer expiresAt={expiresAt} onExpire={handleExpire} />
+              ) : (
+                <MSkeleton width={48} height={14} />
+              )}
             </MDetail>
           )}
         </MCard>
