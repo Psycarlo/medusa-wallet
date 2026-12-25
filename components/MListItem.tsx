@@ -2,6 +2,7 @@ import { StyleSheet, View } from 'react-native'
 
 import type { IconName } from '@/config/icons'
 import { Colors, radius, space } from '@/styles'
+import haptics from '@/utils/haptics'
 
 import MIcon from './MIcon'
 import MPressable from './MPressable'
@@ -18,6 +19,7 @@ type MListItemProps = {
   danger?: boolean
   /** Makes the whole row a switch */
   checked?: boolean
+  accessibilityHint?: string
   onPress?: () => void
 }
 
@@ -28,6 +30,7 @@ export default function MListItem({
   trailing,
   danger = false,
   checked,
+  accessibilityHint,
   onPress
 }: MListItemProps) {
   const isSwitch = checked !== undefined
@@ -53,16 +56,7 @@ export default function MListItem({
           </MText>
         )}
       </View>
-      {isSwitch && (
-        // The row is what gets pressed
-        <View
-          pointerEvents="none"
-          importantForAccessibility="no-hide-descendants"
-          accessibilityElementsHidden
-        >
-          <MSwitch value={checked} />
-        </View>
-      )}
+      {isSwitch && <MSwitch value={checked} />}
       {trailing}
       {!!onPress && !trailing && !isSwitch && !danger && (
         <MIcon name="chevronRight" size={18} color={Colors.muted} />
@@ -72,13 +66,19 @@ export default function MListItem({
 
   if (!onPress) return <View style={styles.row}>{content}</View>
 
+  function handlePress() {
+    if (isSwitch) haptics.select()
+    onPress?.()
+  }
+
   return (
     <MPressable
       accessibilityLabel={subtitle ? `${title}, ${subtitle}` : title}
+      accessibilityHint={accessibilityHint}
       accessibilityRole={isSwitch ? 'switch' : 'button'}
       accessibilityState={{ checked }}
       pressedScale={0.985}
-      onPress={onPress}
+      onPress={handlePress}
       style={styles.row}
     >
       {content}

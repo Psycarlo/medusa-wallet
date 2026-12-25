@@ -24,7 +24,7 @@ type SwapDepositProps = {
 /** Where to send the bitcoin, and what is known about it so far */
 export default function SwapDeposit({ address, swap }: SwapDepositProps) {
   const t = useT()
-  const copy = useCopy()
+  const { copy, copied } = useCopy()
   const amounts = useAmounts()
   const bitcoinUnit = useSettingsStore((state) => state.bitcoinUnit)
 
@@ -80,8 +80,9 @@ export default function SwapDeposit({ address, swap }: SwapDepositProps) {
         />
       </MCard>
       <MButton
-        text={t('swap.deposit.copyAddress')}
+        text={copied ? t('copied') : t('swap.deposit.copyAddress')}
         icon="copy"
+        done={copied}
         variant="secondary"
         onPress={() => copy(address)}
       />

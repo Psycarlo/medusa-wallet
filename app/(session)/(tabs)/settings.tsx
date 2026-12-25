@@ -2,15 +2,15 @@ import * as Application from 'expo-application'
 import { useRouter } from 'expo-router'
 import { useRef } from 'react'
 import { Linking } from 'react-native'
-import { toast } from 'sonner-native'
 
 import MAmountSheet from '@/components/MAmountSheet'
 import type { MSheetRef } from '@/components/MBottomSheet'
 import MCard from '@/components/MCard'
+import MChangingIcon from '@/components/MChangingIcon'
 import MConfirmSheet from '@/components/MConfirmSheet'
-import MCopyRow from '@/components/MCopyRow'
 import MListItem from '@/components/MListItem'
 import MNotice from '@/components/MNotice'
+import MPressable from '@/components/MPressable'
 import MSelectSheet from '@/components/MSelectSheet'
 import MSwitch from '@/components/MSwitch'
 import MTextSheet from '@/components/MTextSheet'
@@ -30,18 +30,48 @@ import useSwapBalance from '@/hooks/query/useSwapBalance'
 import useUser from '@/hooks/query/useUser'
 import useAmounts from '@/hooks/useAmounts'
 import useBiometrics from '@/hooks/useBiometrics'
+import useCopy from '@/hooks/useCopy'
 import useT from '@/hooks/useT'
 import MTabScreen from '@/layouts/MTabScreen'
 import { isBiometricEnabled, isPinEnabled } from '@/machines/appLock'
 import type { PinPurpose } from '@/machines/pinSetup'
 import { useSettingsStore } from '@/store/settings'
 import { getActiveSwap, useSwapsStore } from '@/store/swaps'
+import { Colors, space } from '@/styles'
+import haptics from '@/utils/haptics'
 import { getPaylinkAddress } from '@/utils/medusa'
 import { endSession } from '@/utils/session'
+import toast from '@/utils/toast'
 import { getHost } from '@/utils/url'
 
 /** A balance above which moving some of it makes sense, to start from */
 const DEFAULT_REMINDER = 1_000_000
+
+function Address({ address }: { address: string }) {
+  const t = useT()
+  const { copy, copied } = useCopy()
+
+  return (
+    <MListItem
+      icon="zap"
+      title={t('lightningAddress')}
+      subtitle={address}
+      accessibilityHint={t('copy')}
+      onPress={() => {
+        haptics.select()
+        copy(address)
+      }}
+      trailing={
+        <MChangingIcon
+          icon={{ name: 'copy', color: Colors.muted }}
+          other={{ name: 'check', color: Colors.bitcoin }}
+          changed={copied}
+          size={18}
+        />
+      }
+    />
+  )
+}
 
 function Account() {
   const t = useT()
@@ -58,11 +88,7 @@ function Account() {
         subtitle={user.username ? user.email : undefined}
       />
       {paylink && (
-        <MCopyRow
-          label={t('lightningAddress')}
-          value={getPaylinkAddress(paylink.username, lnbitsUrl)}
-          full
-        />
+        <Address address={getPaylinkAddress(paylink.username, lnbitsUrl)} />
       )}
     </MCard>
   )
@@ -219,13 +245,19 @@ function Bridge() {
           }
           onPress={() => reminderRef.current?.present()}
           trailing={
-            <MSwitch
+            <MPressable
+              accessibilityRole="switch"
               accessibilityLabel={t('balanceReminder')}
-              value={reminder !== null}
-              onValueChange={(enabled) =>
-                enabled ? reminderRef.current?.present() : setReminder(null)
-              }
-            />
+              accessibilityState={{ checked: reminder !== null }}
+              hitSlop={space.sm}
+              onPress={() => {
+                haptics.select()
+                if (reminder === null) reminderRef.current?.present()
+                else setReminder(null)
+              }}
+            >
+              <MSwitch value={reminder !== null} />
+            </MPressable>
           }
         />
         {wallet && (

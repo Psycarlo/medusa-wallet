@@ -1,19 +1,30 @@
 import * as Clipboard from 'expo-clipboard'
-import { toast } from 'sonner-native'
-
-import haptics from '@/utils/haptics'
+import { useEffect, useState } from 'react'
+import { AccessibilityInfo } from 'react-native'
 
 import useT from './useT'
 
-/** Copies and says so */
+/** How long what was pressed says it */
+const DURATION = 1500
+
+/** Copies. `copied` is for the button to say so, and not for long */
 function useCopy() {
   const t = useT()
+  const [copiedAt, setCopiedAt] = useState<number | null>(null)
 
-  return async (value: string) => {
+  useEffect(() => {
+    if (copiedAt === null) return
+    const timer = setTimeout(() => setCopiedAt(null), DURATION)
+    return () => clearTimeout(timer)
+  }, [copiedAt])
+
+  async function copy(value: string) {
     await Clipboard.setStringAsync(value)
-    haptics.select()
-    toast.success(t('copied'), { id: 'copied', duration: 2000 })
+    setCopiedAt(Date.now())
+    AccessibilityInfo.announceForAccessibility(t('copied'))
   }
+
+  return { copy, copied: copiedAt !== null }
 }
 
 export default useCopy

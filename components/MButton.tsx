@@ -2,7 +2,9 @@ import { type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native'
 
 import type { IconName } from '@/config/icons'
 import { Colors, radius, space } from '@/styles'
+import haptics from '@/utils/haptics'
 
+import MChangingIcon from './MChangingIcon'
 import MIcon from './MIcon'
 import MPressable from './MPressable'
 import MSpinner from './MSpinner'
@@ -17,6 +19,8 @@ type MButtonProps = {
   /** `small` is for buttons next to other content */
   size?: 'default' | 'small'
   icon?: IconName
+  /** For what is done at once, like copying: its icon turns into a check */
+  done?: boolean
   loading?: boolean
   disabled?: boolean
   style?: StyleProp<ViewStyle>
@@ -45,6 +49,7 @@ export default function MButton({
   variant = 'primary',
   size = 'default',
   icon,
+  done,
   loading = false,
   disabled = false,
   style
@@ -53,6 +58,12 @@ export default function MButton({
   // Darker instead of transparent: its text can say what is missing
   const textColor = disabled ? 'muted' : TEXT_COLORS[variant]
   const iconColor = disabled ? Colors.muted : ICON_COLORS[variant]
+  const iconSize = small ? 16 : 18
+
+  function handlePress() {
+    haptics.tap()
+    onPress()
+  }
 
   return (
     <MPressable
@@ -61,7 +72,7 @@ export default function MButton({
       // Also while loading, so nothing is sent twice
       disabled={disabled || loading}
       hitSlop={small ? SMALL_SLOP : undefined}
-      onPress={onPress}
+      onPress={handlePress}
       style={[
         styles.button,
         small && styles.small,
@@ -71,7 +82,17 @@ export default function MButton({
       ]}
     >
       <View style={[styles.content, loading && styles.hidden]}>
-        {icon && <MIcon name={icon} size={small ? 16 : 18} color={iconColor} />}
+        {icon && done === undefined && (
+          <MIcon name={icon} size={iconSize} color={iconColor} />
+        )}
+        {icon && done !== undefined && (
+          <MChangingIcon
+            icon={{ name: icon, color: iconColor }}
+            other={{ name: 'check', color: iconColor }}
+            changed={done}
+            size={iconSize}
+          />
+        )}
         <MText
           color={textColor}
           weight="semibold"
@@ -85,7 +106,7 @@ export default function MButton({
       </View>
       {loading && (
         <View style={styles.spinner}>
-          <MSpinner color={ICON_COLORS[variant]} />
+          <MSpinner color={iconColor} />
         </View>
       )}
     </MPressable>

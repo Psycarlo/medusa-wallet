@@ -2,7 +2,6 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useEffectEvent, useReducer, useRef, useState } from 'react'
 import { Share, StyleSheet } from 'react-native'
-import { toast } from 'sonner-native'
 
 import lnbits from '@/api/lnbits'
 import { refreshPayments } from '@/api/queryClient'
@@ -44,12 +43,12 @@ import { Colors } from '@/styles'
 import { decodeBolt11 } from '@/utils/bolt11'
 import { getErrorKey } from '@/utils/errors'
 import { shorten } from '@/utils/format'
-import haptics from '@/utils/haptics'
 import { getPaylinkAddress } from '@/utils/medusa'
 import {
   listenToReceived,
   type ReceivedPayment
 } from '@/utils/receivedPayments'
+import toast from '@/utils/toast'
 import { findWallet, isDefaultWallet } from '@/utils/wallet'
 
 /** When the invoice can't be read, which only changes the countdown */
@@ -57,7 +56,7 @@ const ONE_HOUR = 60 * 60 * 1000
 
 export default function Receive() {
   const t = useT()
-  const copy = useCopy()
+  const { copy, copied } = useCopy()
   const amounts = useAmounts()
   const queryClient = useQueryClient()
   const router = useRouter()
@@ -113,7 +112,6 @@ export default function Receive() {
   const handlePaid = useEffectEvent(() => {
     if (!state.invoice) return
     dispatch({ type: 'PAID', bolt11: state.invoice.bolt11 })
-    haptics.success()
     refreshPayments()
   })
   useEffect(() => {
@@ -175,7 +173,7 @@ export default function Receive() {
           </MStack>
         }
       >
-        <MResult tone="success" title={t('paymentReceived')}>
+        <MResult fresh tone="success" title={t('paymentReceived')}>
           <MStack center gap="none">
             <MAmount
               sats={request.sats}
@@ -207,20 +205,24 @@ export default function Receive() {
       title={t('receive')}
       leave="close"
       footer={
-        value && (
+        // In their place while there is nothing to copy yet
+        (value || isCreating) && (
           <MRow gap="sm">
             <MButton
-              text={t('copy')}
+              text={copied ? t('copied') : t('copy')}
               icon="copy"
+              done={copied}
+              disabled={!value}
               style={styles.button}
-              onPress={() => copy(value)}
+              onPress={() => value && copy(value)}
             />
             <MButton
               text={t('share')}
               icon="share"
               variant="secondary"
+              disabled={!value}
               style={styles.button}
-              onPress={() => Share.share({ message: value })}
+              onPress={() => value && Share.share({ message: value })}
             />
           </MRow>
         )
@@ -251,23 +253,26 @@ export default function Receive() {
               placeholder={t('invoicePlaceholder')}
             />
           </MPressable>
-          {isInvoice && (
+          {state.amount > 0 && (
             <MAmount sats={state.amount} size="heading" weight="bold" />
           )}
-          {value && (
+          {/* Empty lines for what comes with the invoice */}
+          {(value || isCreating) && (
             <MText weight="medium" center numberOfLines={1}>
-              {isInvoice ? shorten(value, 12) : value}
+              {value && isInvoice ? shorten(value, 12) : (value ?? ' ')}
             </MText>
           )}
-          {isInvoice && (
+          {state.amount > 0 && (
             <MRow gap="xxs">
               <MText size="caption" color="muted">
-                {t('expiresIn')}
+                {isInvoice ? t('expiresIn') : ' '}
               </MText>
-              <MTimer
-                expiresAt={request.expiresAt}
-                onExpire={() => handleExpire(request.bolt11)}
-              />
+              {isInvoice && (
+                <MTimer
+                  expiresAt={request.expiresAt}
+                  onExpire={() => handleExpire(request.bolt11)}
+                />
+              )}
             </MRow>
           )}
           {!value && ownsAddress && paylink.isSuccess && !address && (

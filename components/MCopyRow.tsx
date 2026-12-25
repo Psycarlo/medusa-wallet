@@ -4,8 +4,9 @@ import useCopy from '@/hooks/useCopy'
 import useT from '@/hooks/useT'
 import { Colors, space } from '@/styles'
 import { shorten } from '@/utils/format'
+import haptics from '@/utils/haptics'
 
-import MIcon from './MIcon'
+import MChangingIcon from './MChangingIcon'
 import MPressable from './MPressable'
 import MText from './MText'
 
@@ -26,7 +27,7 @@ export default function MCopyRow({
   full = false
 }: MCopyRowProps) {
   const t = useT()
-  const copy = useCopy()
+  const { copy, copied } = useCopy()
   const text = display ?? (full ? value : shorten(value, 12))
 
   return (
@@ -34,7 +35,10 @@ export default function MCopyRow({
       accessibilityLabel={`${label}: ${text}`}
       accessibilityHint={t('copy')}
       pressedScale={0.985}
-      onPress={() => copy(value)}
+      onPress={() => {
+        haptics.select()
+        copy(value)
+      }}
       style={styles.row}
     >
       <View style={styles.texts}>
@@ -45,7 +49,12 @@ export default function MCopyRow({
           {text}
         </MText>
       </View>
-      <MIcon name="copy" size={18} color={Colors.muted} />
+      <MChangingIcon
+        icon={{ name: 'copy', color: Colors.muted }}
+        other={{ name: 'check', color: Colors.bitcoin }}
+        changed={copied}
+        size={18}
+      />
     </MPressable>
   )
 }
