@@ -1,3 +1,4 @@
+import { useIsFocused } from 'expo-router'
 import { StyleSheet, View } from 'react-native'
 
 import useAmounts from '@/hooks/useAmounts'
@@ -15,6 +16,9 @@ import MPressable from './MPressable'
 import MSkeleton from './MSkeleton'
 import MText from './MText'
 
+/** Until the screen that was on top is almost gone */
+const ROLL_DELAY = 200
+
 type LoadedProps = {
   label: string
   sats: number
@@ -23,7 +27,12 @@ type LoadedProps = {
 function Loaded({ label, sats }: LoadedProps) {
   const t = useT()
   const amounts = useAmounts()
-  const shownSats = useRollingNumber(sats)
+  // What came in while paying or receiving is seen when coming back
+  const isFocused = useIsFocused()
+  const shownSats = useRollingNumber(sats, {
+    waits: !isFocused,
+    delay: ROLL_DELAY
+  })
   const hidden = useSettingsStore((state) => state.hideAmounts)
   const toggleHideAmounts = useSettingsStore((state) => state.toggleHideAmounts)
 
