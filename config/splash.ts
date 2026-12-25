@@ -11,6 +11,10 @@ export const WORDMARK = {
  * Where each grain goes, made by `scripts/sampleSplash.mjs`. The jellyfish is
  * 1000 units high with its center at 0, the word is 1000 units wide.
  */
-export const SPLASH_GRAINS = grains
+export const SPLASH_GRAINS = {
+  // Copied to the UI thread at once, and not number by number
+  shed: new Float32Array(grains.shed),
+  stay: new Float32Array(grains.stay)
+}
 export const GRAIN_UNITS = 1000
 export const GRAIN_TONES = 100

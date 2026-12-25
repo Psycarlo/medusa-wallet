@@ -72,6 +72,7 @@ export default function SwapResult({ swap, fresh }: SwapResultProps) {
     <MStack gap="lg">
       <MResult
         fresh={fresh}
+        way={toAddress ? 'out' : 'in'}
         tone={isDone ? 'success' : 'danger'}
         title={isDone ? t('swap.done') : t('swap.cancelled')}
         description={getDescription()}

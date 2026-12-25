@@ -1,54 +1,126 @@
-import { useEffect } from 'react'
+import { useEffect, useEffectEvent } from 'react'
 import { StyleSheet, View } from 'react-native'
 import Animated, {
   interpolate,
   useAnimatedStyle,
+  useDerivedValue,
   useSharedValue,
-  withDelay,
+  withRepeat,
   withSpring,
   withTiming
 } from 'react-native-reanimated'
 
-import type { IconName } from '@/config/icons'
+import useLight from '@/hooks/useLight'
+import useShake from '@/hooks/useShake'
 import { Colors, Motion, radius, space } from '@/styles'
 import haptics from '@/utils/haptics'
+import { DISC_SIZE, getCheck, getDisc, LANDED, type Way } from '@/utils/light'
 
 import MAppear from './MAppear'
+import MDrawnIcon from './MDrawnIcon'
 import MIcon from './MIcon'
 import MText from './MText'
 
 type Tone = 'success' | 'pending' | 'danger'
 
-const TONES: Record<Tone, { icon: IconName; color: string; soft: string }> = {
-  success: { icon: 'check', color: Colors.onBitcoin, soft: Colors.bitcoin },
-  pending: {
-    icon: 'hourglass',
-    color: Colors.bitcoin,
-    soft: Colors.bitcoinSoft
-  },
-  danger: { icon: 'close', color: Colors.danger, soft: Colors.dangerSoft }
+const ICON_SIZE = 40
+
+/** Milliseconds until the texts come, and then what is below them. The light
+ * needs some room before, but nobody waits for it to know what happened */
+const DELAYS = { light: [180, 260], still: [80, 150] }
+/** There has to be something to see before it says no */
+const SHAKE_DELAY = 180
+
+type SuccessIconProps = {
+  /** Where the money went, if it ended now */
+  way: Way | undefined
 }
 
-/** One after the other, in milliseconds */
-const RING_DELAYS = [80, 260]
-const TEXTS_DELAY = 80
-const CHILDREN_DELAY = 150
+/** The light that arrives or leaves ends as a check */
+function SuccessIcon({ way }: SuccessIconProps) {
+  const { ref, time, plays } = useLight(way)
+  const discStyle = useAnimatedStyle(() => {
+    const { opacity, scale } = getDisc(time.get())
+    return { opacity, transform: [{ scale }] }
+  })
+  const check = useDerivedValue(() => getCheck(time.get()))
 
-/** Leaves the icon like a wave */
-function Ring({ delay }: { delay: number }) {
+  const feel = useEffectEvent(() => {
+    if (!way) return
+    if (!plays) return haptics.success()
+    const timer = setTimeout(haptics.success, LANDED)
+    return () => clearTimeout(timer)
+  })
+  useEffect(() => feel(), [])
+
+  return (
+    // Not the one that moves, so its place can be measured
+    <View ref={ref} collapsable={false}>
+      <Animated.View style={[styles.icon, styles.success, discStyle]}>
+        <MDrawnIcon
+          name="check"
+          size={ICON_SIZE}
+          color={Colors.onBitcoin}
+          progress={check}
+        />
+      </Animated.View>
+    </View>
+  )
+}
+
+/** Leaves the icon like a wave, again and again until something happens */
+function Wave() {
   const progress = useSharedValue(0)
 
   useEffect(() => {
-    progress.set(withDelay(delay, withTiming(1, Motion.ripple)))
-  }, [progress, delay])
+    progress.set(withRepeat(withTiming(1, Motion.wave), -1))
+  }, [progress])
 
-  const ringStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(progress.get(), [0, 0.1, 1], [0, 0.35, 0]),
-    transform: [{ scale: interpolate(progress.get(), [0, 1], [1, 1.6]) }]
+  const waveStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(progress.get(), [0, 0.15, 0.7, 1], [0, 1, 0, 0]),
+    transform: [{ scale: interpolate(progress.get(), [0, 0.7], [1, 1.5]) }]
   }))
 
   return (
-    <Animated.View style={[StyleSheet.absoluteFill, styles.ring, ringStyle]} />
+    <Animated.View style={[StyleSheet.absoluteFill, styles.wave, waveStyle]} />
+  )
+}
+
+type OtherIconProps = { tone: 'pending' | 'danger'; fresh: boolean }
+
+function OtherIcon({ tone, fresh }: OtherIconProps) {
+  const isPending = tone === 'pending'
+  const { shake, shakeStyle } = useShake()
+  const appeared = useSharedValue(fresh ? 0 : 1)
+
+  const appear = useEffectEvent(() => {
+    if (!fresh) return
+    appeared.set(withSpring(1, Motion.softSpring))
+    if (isPending) return
+    const timer = setTimeout(() => {
+      haptics.error()
+      shake()
+    }, SHAKE_DELAY)
+    return () => clearTimeout(timer)
+  })
+  useEffect(() => appear(), [])
+
+  const iconStyle = useAnimatedStyle(() => ({
+    opacity: Math.min(appeared.get() * 2, 1),
+    transform: [{ scale: interpolate(appeared.get(), [0, 1], [0.6, 1]) }]
+  }))
+
+  return (
+    <Animated.View style={shakeStyle}>
+      {isPending && fresh && <Wave />}
+      <Animated.View style={[styles.icon, styles[tone], iconStyle]}>
+        <MIcon
+          name={isPending ? 'hourglass' : 'close'}
+          size={ICON_SIZE}
+          color={isPending ? Colors.bitcoin : Colors.danger}
+        />
+      </Animated.View>
+    </Animated.View>
   )
 }
 
@@ -58,6 +130,8 @@ type MResultProps = {
   description?: string
   /** It ended now, and not some day in the past: this can be seen and felt */
   fresh?: boolean
+  /** Where the money went, for what ended well */
+  way?: Way
   /** Amounts, details and what to do next */
   children?: React.ReactNode
 }
@@ -68,40 +142,24 @@ export default function MResult({
   title,
   description,
   fresh = false,
+  way = 'in',
   children
 }: MResultProps) {
-  const { icon, color, soft } = TONES[tone]
-  const appeared = useSharedValue(fresh ? 0 : 1)
-
-  useEffect(() => {
-    if (!fresh) return
-    appeared.set(withSpring(1, Motion.softSpring))
-    if (tone === 'success') haptics.success()
-    if (tone === 'danger') haptics.error()
-  }, [appeared, fresh, tone])
-
-  const iconStyle = useAnimatedStyle(() => ({
-    opacity: Math.min(appeared.get() * 2, 1),
-    transform: [{ scale: interpolate(appeared.get(), [0, 1], [0.5, 1]) }]
-  }))
+  const isSuccess = tone === 'success'
+  const [textsDelay, childrenDelay] = isSuccess ? DELAYS.light : DELAYS.still
 
   return (
     <View style={styles.result}>
-      <View>
-        {fresh &&
-          tone === 'success' &&
-          RING_DELAYS.map((delay) => <Ring key={delay} delay={delay} />)}
-        <Animated.View
-          style={[styles.icon, { backgroundColor: soft }, iconStyle]}
-        >
-          <MIcon name={icon} size={40} color={color} />
-        </Animated.View>
-      </View>
+      {isSuccess ? (
+        <SuccessIcon way={fresh ? way : undefined} />
+      ) : (
+        <OtherIcon tone={tone} fresh={fresh} />
+      )}
       <View style={styles.texts}>
         <MAppear
           still={!fresh}
           from="below"
-          delay={TEXTS_DELAY}
+          delay={textsDelay}
           style={styles.texts}
         >
           <MText
@@ -120,7 +178,7 @@ export default function MResult({
           )}
         </MAppear>
         {children && (
-          <MAppear still={!fresh} from="below" delay={CHILDREN_DELAY}>
+          <MAppear still={!fresh} from="below" delay={childrenDelay}>
             {children}
           </MAppear>
         )}
@@ -135,16 +193,25 @@ const styles = StyleSheet.create({
     gap: space.lg,
     paddingVertical: space.xl
   },
-  ring: {
-    borderRadius: radius.full,
-    backgroundColor: Colors.bitcoin
-  },
   icon: {
-    width: 88,
-    height: 88,
+    width: DISC_SIZE,
+    height: DISC_SIZE,
     borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center'
+  },
+  success: {
+    backgroundColor: Colors.bitcoin
+  },
+  pending: {
+    backgroundColor: Colors.bitcoinSoft
+  },
+  danger: {
+    backgroundColor: Colors.dangerSoft
+  },
+  wave: {
+    borderRadius: radius.full,
+    backgroundColor: Colors.bitcoinSoft
   },
   texts: {
     alignSelf: 'stretch',

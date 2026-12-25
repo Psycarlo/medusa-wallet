@@ -6,22 +6,30 @@ import {
 } from '@/config/splash'
 
 import {
+  createRandom,
+  getSeat,
+  getSeatPosition,
+  getSqueezes,
+  type Jellyfish,
+  type LitGrain,
+  type Point,
+  type Seated,
+  swirlTo
+} from '../jellyfish'
+import { progress, smooth } from '../progress'
+import {
   APPEAR,
   ASSEMBLED,
   GATHER,
   getLift,
   getSqueeze,
-  progress,
-  SHED,
-  smooth
+  SHED
 } from './timeline'
 
 /**
  * The grains of the splash. Their whole way is decided once, and the worklets
  * only read it for every frame.
  */
-
-type Point = { x: number; y: number }
 
 /** Where things are, in points of the screen */
 type Stage = {
@@ -34,15 +42,10 @@ type Stage = {
   word: Point & { scale: number; width: number }
 }
 
-type Grain = {
-  /** Place in the jellyfish, from its center and as a part of its height */
-  seat: Point
-  /** 0 in the bell, 1 at the end of the tentacles */
-  depth: number
+type Grain = Seated & {
   tone: number
   /** Place as plankton, and how it is carried by the water */
   start: Point
-  phase: number
   swirl: number
   appearAt: number
   gatherAt: number
@@ -58,30 +61,10 @@ type Grain = {
   } | null
 }
 
-/** The jellyfish in one frame, the same for all its grains */
-type Jellyfish = {
-  x: number
-  y: number
-  size: number
-  /** How closed it is at each depth: the tentacles follow the bell */
-  squeezes: number[]
-  time: number
-}
-
 const JELLYFISH = { share: 0.52, max: 230, end: 0.62 }
 const WORD = { share: 0.46, max: 210 }
 /** Between the jellyfish and the word */
 const GAP = 22
-
-/** Where the bell ends and the tentacles start, as a part of the height */
-const BELL_END = 0.06
-const DEPTHS = 8
-/** Between the bell and the end of the tentacles, in milliseconds */
-const TENTACLE_DELAY = 150
-
-/** Change of shape when it is closed */
-const NARROWER = 0.16
-const LONGER = 0.07
 
 const SEED = 21
 
@@ -108,22 +91,21 @@ function getStage(width: number, height: number): Stage {
   }
 }
 
-/** The same numbers every time, so the splash is always the same */
-function createRandom(seed: number) {
-  let state = seed
-  return (min: number, max: number) => {
-    state = (state * 1_664_525 + 1_013_904_223) % 4_294_967_296
-    return min + (state / 4_294_967_296) * (max - min)
+function getJellyfish(time: number, stage: Stage): Jellyfish {
+  'worklet'
+  const { center, restY, size } = stage
+  const lift = getLift(time)
+  return {
+    x: center.x,
+    y: center.y + (restY - center.y) * lift,
+    size: size * (1 + (JELLYFISH.end - 1) * lift),
+    squeezes: getSqueezes(time, getSqueeze),
+    time
   }
 }
 
-function getSeat(x: number, y: number) {
-  const seat = { x: x / GRAIN_UNITS, y: y / GRAIN_UNITS }
-  const depth = Math.max(0, (seat.y - BELL_END) / (0.5 - BELL_END))
-  return { seat, depth: Math.min(depth, 1) }
-}
-
 function createGrains(stage: Stage): Grain[] {
+  'worklet'
   const random = createRandom(SEED)
   const { center, size, word } = stage
   const { shed, stay } = SPLASH_GRAINS
@@ -176,39 +158,6 @@ function createGrains(stage: Stage): Grain[] {
   return grains
 }
 
-function getJellyfish(time: number, stage: Stage): Jellyfish {
-  'worklet'
-  const { center, restY, size } = stage
-  const lift = getLift(time)
-  const squeezes: number[] = []
-  for (let index = 0; index < DEPTHS; index++)
-    squeezes.push(getSqueeze(time - (index / (DEPTHS - 1)) * TENTACLE_DELAY))
-
-  return {
-    x: center.x,
-    y: center.y + (restY - center.y) * lift,
-    size: size * (1 + (JELLYFISH.end - 1) * lift),
-    squeezes,
-    time
-  }
-}
-
-/** Place of a grain while it is part of the jellyfish */
-function getSeatPosition(
-  { seat, depth, phase }: Grain,
-  { x, y, size, squeezes, time }: Jellyfish
-): Point {
-  'worklet'
-  const squeeze = squeezes[Math.round(depth * (DEPTHS - 1))]
-  const wave =
-    depth * size * 0.035 * Math.sin(time / 190 - depth * 5 + seat.x * 4)
-  const breath = size * 0.004 * Math.sin(time / 260 + phase)
-  return {
-    x: x + seat.x * size * (1 - NARROWER * squeeze) + wave,
-    y: y + seat.y * size * (1 + LONGER * squeeze) + breath
-  }
-}
-
 function getGrainPosition(grain: Grain, jellyfish: Jellyfish): Point {
   'worklet'
   const { start, phase, swirl, gatherAt, gatherDuration, shed } = grain
@@ -228,21 +177,14 @@ function getGrainPosition(grain: Grain, jellyfish: Jellyfish): Point {
   if (t >= 1) return seat
 
   const drift = time / 420 + phase
-  const x = start.x + Math.cos(drift) * 6
-  const y = start.y + Math.sin(drift) * 6
-  // It turns around the jellyfish before it gets there
-  const turn = Math.sin(Math.PI * t) * swirl
-  const distance = Math.hypot(seat.x - x, seat.y - y) || 1
-  return {
-    x: x + (seat.x - x) * t - ((seat.y - y) / distance) * turn,
-    y: y + (seat.y - y) * t + ((seat.x - x) / distance) * turn
+  const drifted = {
+    x: start.x + Math.cos(drift) * 6,
+    y: start.y + Math.sin(drift) * 6
   }
+  return swirlTo(drifted, seat, t, swirl)
 }
 
-/**
- * Opacity and heat of a grain: dark orange, orange and almost white. Both go
- * from 0 to 1, and Skia crashes with a color out of that.
- */
+/** Opacity and heat of a grain (see `LitGrain`) */
 function getGrainLight(grain: Grain, { squeezes, time }: Jellyfish) {
   'worklet'
   const { appearAt, gatherAt, gatherDuration, tone, shed } = grain
@@ -266,5 +208,19 @@ function getGrainLight(grain: Grain, { squeezes, time }: Jellyfish) {
   }
 }
 
+function getGrain(grain: Grain, jellyfish: Jellyfish): LitGrain {
+  'worklet'
+  const { x, y } = getGrainPosition(grain, jellyfish)
+  const { alpha, heat } = getGrainLight(grain, jellyfish)
+  return { x, y, alpha, heat }
+}
+
 export type { Stage }
-export { createGrains, getGrainLight, getGrainPosition, getJellyfish, getStage }
+export {
+  createGrains,
+  getGrain,
+  getGrainLight,
+  getGrainPosition,
+  getJellyfish,
+  getStage
+}

@@ -1,3 +1,6 @@
+import { getContraction } from '../jellyfish'
+import { progress, smooth } from '../progress'
+
 /**
  * The splash in milliseconds from its first frame: plankton gathers into a
  * jellyfish, it pulses twice, swims up and sheds the light that writes
@@ -17,8 +20,6 @@ const PULSES = [
   { at: 1200, duration: 320, lift: 0.07 },
   { at: 1500, duration: 620, lift: 0.88 }
 ]
-/** Part of the pulse in which the bell closes. Opening again takes longer */
-const CLOSING = 0.35
 /** The water is slower than the muscle */
 const LIFT_DELAY = 60
 
@@ -41,25 +42,12 @@ const CALM_DURATION = 250
 const EXIT = { content: 220, cover: 260 }
 const EXIT_DURATION = EXIT.content + EXIT.cover
 
-function progress(time: number, from: number, duration: number) {
-  'worklet'
-  return Math.min(Math.max((time - from) / duration, 0), 1)
-}
-
-function smooth(t: number) {
-  'worklet'
-  return t * t * (3 - 2 * t)
-}
-
 /** How closed the bell is, from 0 to 1 */
 function getSqueeze(time: number) {
   'worklet'
   for (const { at, duration } of PULSES) {
-    const t = progress(time, at, duration)
-    if (t <= 0 || t >= 1) continue
-    return t < CLOSING
-      ? smooth(t / CLOSING)
-      : 1 - smooth((t - CLOSING) / (1 - CLOSING))
+    const contraction = getContraction(time, at, duration)
+    if (contraction > 0) return contraction
   }
   return 0
 }
@@ -104,4 +92,4 @@ function getExit(time: number, leftAt: number | null) {
   }
 }
 
-export { getExit, getLeaveTime, getLift, getSqueeze, getWord, progress, smooth }
+export { getExit, getLeaveTime, getLift, getSqueeze, getWord }

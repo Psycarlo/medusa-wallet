@@ -14,6 +14,7 @@ import { Toaster } from 'sonner-native'
 import { persistOptions, queryClient } from '@/api/queryClient'
 import { connectQueryEvents } from '@/api/queryEvents'
 import MIcon from '@/components/MIcon'
+import MLight from '@/components/MLight'
 import MPrivacyOverlay from '@/components/MPrivacyOverlay'
 import MSplash from '@/components/splash/MSplash'
 import SwapServices from '@/components/SwapServices'
@@ -88,6 +89,7 @@ export default function RootLayout() {
             </View>
           </BottomSheetModalProvider>
         </PersistQueryClientProvider>
+        <MLight />
         <Toaster
           theme="dark"
           position="top-center"

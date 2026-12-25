@@ -171,7 +171,13 @@ export default function PayResult({
           {amount}
         </MResult>
       ) : (
-        <MResult key="paid" fresh tone="success" title={t('paymentSent')}>
+        <MResult
+          key="paid"
+          fresh
+          way="out"
+          tone="success"
+          title={t('paymentSent')}
+        >
           {amount}
         </MResult>
       )}

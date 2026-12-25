@@ -25,10 +25,24 @@ export const fade = {
   reduceMotion
 }
 
-/** Goes out from something that just happened */
-export const ripple = {
-  duration: 900,
-  easing: Easing.out(Easing.cubic),
+/** What was there makes room for something else */
+export const exit = {
+  duration: 140,
+  easing: Easing.out(Easing.quad),
+  reduceMotion
+}
+
+/** A line that is drawn, like the one of a check */
+export const draw = {
+  duration: 260,
+  easing: Easing.bezier(0.45, 0, 0.2, 1),
+  reduceMotion
+}
+
+/** Goes out from something that is still happening, with a rest at the end */
+export const wave = {
+  duration: 2400,
+  easing: Easing.out(Easing.quad),
   reduceMotion
 }
 
