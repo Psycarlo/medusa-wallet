@@ -17,6 +17,7 @@ import MNotice from '@/components/MNotice'
 import MPressable from '@/components/MPressable'
 import MQRCode from '@/components/MQRCode'
 import MResult from '@/components/MResult'
+import MStep from '@/components/MStep'
 import MText from '@/components/MText'
 import MTextSheet from '@/components/MTextSheet'
 import MTimer from '@/components/MTimer'
@@ -29,6 +30,7 @@ import useWallets from '@/hooks/query/useWallets'
 import useAmounts from '@/hooks/useAmounts'
 import useCopy from '@/hooks/useCopy'
 import useOnline from '@/hooks/useOnline'
+import useRollingNumber from '@/hooks/useRollingNumber'
 import useT from '@/hooks/useT'
 import MRow from '@/layouts/MRow'
 import MScreen from '@/layouts/MScreen'
@@ -54,12 +56,46 @@ import { findWallet, isDefaultWallet } from '@/utils/wallet'
 /** When the invoice can't be read, which only changes the countdown */
 const ONE_HOUR = 60 * 60 * 1000
 
+/** Until there is something to read. It ends with the light */
+const COUNT_DELAY = 200
+
+type ReceivedProps = { sats: number; onRestart: () => void }
+
+/** The sats are counted while their light gathers */
+function Received({ sats, onRestart }: ReceivedProps) {
+  const t = useT()
+  const router = useRouter()
+  const counted = useRollingNumber(sats, { from: 0, delay: COUNT_DELAY })
+
+  return (
+    <MScreen
+      leave="close"
+      footer={
+        <MStack gap="xs">
+          <MButton text={t('done')} onPress={() => router.dismissTo('/')} />
+          <MButton
+            text={t('receiveAgain')}
+            variant="ghost"
+            onPress={onRestart}
+          />
+        </MStack>
+      }
+    >
+      <MResult fresh way="in" tone="success" title={t('paymentReceived')}>
+        <MStack center gap="none">
+          <MAmount sats={counted} sign="+" size="display" weight="bold" />
+          <MFiat sats={counted} size="title" />
+        </MStack>
+      </MResult>
+    </MScreen>
+  )
+}
+
 export default function Receive() {
   const t = useT()
   const { copy, copied } = useCopy()
   const amounts = useAmounts()
   const queryClient = useQueryClient()
-  const router = useRouter()
   const params = useLocalSearchParams<{ walletId?: string }>()
   const lnbitsUrl = useSettingsStore((state) => state.lnbitsUrl)
 
@@ -160,31 +196,12 @@ export default function Receive() {
 
   if (request.type === 'paid')
     return (
-      <MScreen
-        leave="close"
-        footer={
-          <MStack gap="xs">
-            <MButton text={t('done')} onPress={() => router.dismissTo('/')} />
-            <MButton
-              text={t('receiveAgain')}
-              variant="ghost"
-              onPress={() => dispatch({ type: 'RESTART' })}
-            />
-          </MStack>
-        }
-      >
-        <MResult fresh tone="success" title={t('paymentReceived')}>
-          <MStack center gap="none">
-            <MAmount
-              sats={request.sats}
-              sign="+"
-              size="display"
-              weight="bold"
-            />
-            <MFiat sats={request.sats} size="title" />
-          </MStack>
-        </MResult>
-      </MScreen>
+      <MStep fill ends index={1}>
+        <Received
+          sats={request.sats}
+          onRestart={() => dispatch({ type: 'RESTART' })}
+        />
+      </MStep>
     )
 
   const isInvoice = request.type === 'invoice'
@@ -201,145 +218,150 @@ export default function Receive() {
     : value && `lightning:${paylink.data?.lnurl ?? value}`
 
   return (
-    <MScreen
-      title={t('receive')}
-      leave="close"
-      footer={
-        // In their place while there is nothing to copy yet
-        (value || isCreating) && (
-          <MRow gap="sm">
-            <MButton
-              text={copied ? t('copied') : t('copy')}
-              icon="copy"
-              done={copied}
-              disabled={!value}
-              style={styles.button}
-              onPress={() => value && copy(value)}
-            />
-            <MButton
-              text={t('share')}
-              icon="share"
-              variant="secondary"
-              disabled={!value}
-              style={styles.button}
-              onPress={() => value && Share.share({ message: value })}
-            />
-          </MRow>
-        )
-      }
-    >
-      <MStack gap="lg">
-        <MWalletPicker
-          label={t('toWallet')}
-          wallet={wallet}
-          // Somebody else looks at this screen
-          hidesBalance
-          onChange={handleWallet}
-        />
-        {(!online || isServerLost) && (
-          <MNotice icon="wifiOff" tone="danger" text={t('cantReceive')} />
-        )}
-        <MStack center gap="sm">
-          <MPressable
-            accessibilityLabel={value ? undefined : t('invoicePlaceholder')}
-            accessible={!value}
-            disabled={!!value || isCreating}
-            onPress={() => amountSheetRef.current?.present()}
-          >
-            <MQRCode
-              value={qrValue}
-              label={isInvoice ? t('invoiceCode') : t('addressCode')}
-              loading={isCreating}
-              placeholder={t('invoicePlaceholder')}
-            />
-          </MPressable>
-          {state.amount > 0 && (
-            <MAmount sats={state.amount} size="heading" weight="bold" />
-          )}
-          {/* Empty lines for what comes with the invoice */}
-          {(value || isCreating) && (
-            <MText weight="medium" center numberOfLines={1}>
-              {value && isInvoice ? shorten(value, 12) : (value ?? ' ')}
-            </MText>
-          )}
-          {state.amount > 0 && (
-            <MRow gap="xxs">
-              <MText size="caption" color="muted">
-                {isInvoice ? t('expiresIn') : ' '}
-              </MText>
-              {isInvoice && (
-                <MTimer
-                  expiresAt={request.expiresAt}
-                  onExpire={() => handleExpire(request.bolt11)}
-                />
-              )}
+    <MStep fill index={0}>
+      <MScreen
+        title={t('receive')}
+        leave="close"
+        footer={
+          // In their place while there is nothing to copy yet
+          (value || isCreating) && (
+            <MRow gap="sm">
+              <MButton
+                text={t('share')}
+                icon="share"
+                variant="secondary"
+                disabled={!value}
+                style={styles.button}
+                onPress={() => value && Share.share({ message: value })}
+              />
+              {/* At the end: Android covers the other corner when something is
+                copied, and nobody would see that it was done */}
+              <MButton
+                text={t('copy')}
+                icon="copy"
+                doneText={t('copied')}
+                done={copied}
+                disabled={!value}
+                style={styles.button}
+                onPress={() => value && copy(value)}
+              />
             </MRow>
-          )}
-          {!value && ownsAddress && paylink.isSuccess && !address && (
-            <MButton
-              text={t('getAddress')}
-              size="small"
-              variant="secondary"
-              icon="zap"
-              loading={createAddress.isPending}
-              onPress={() => createAddress.mutate()}
-            />
-          )}
-        </MStack>
-        <MCard list>
-          <MListItem
-            icon="coins"
-            title={t('amount')}
-            subtitle={
-              state.amount > 0
-                ? amounts.withUnit(state.amount)
-                : t(value ? 'amountOptional' : 'amountMissing')
-            }
-            onPress={() => amountSheetRef.current?.present()}
-            trailing={
-              state.amount > 0 ? (
-                <MIconButton
-                  inline
-                  icon="close"
-                  label={t('clearAmount')}
-                  size={18}
-                  color={Colors.muted}
-                  onPress={clearAmount}
-                />
-              ) : undefined
-            }
+          )
+        }
+      >
+        <MStack gap="lg">
+          <MWalletPicker
+            label={t('toWallet')}
+            wallet={wallet}
+            // Somebody else looks at this screen
+            hidesBalance
+            onChange={handleWallet}
           />
-          {state.amount > 0 && (
-            <MListItem
-              icon="pencil"
-              title={t('note')}
-              subtitle={state.comment || t('noteOptional')}
-              onPress={() => noteSheetRef.current?.present()}
-            />
+          {(!online || isServerLost) && (
+            <MNotice icon="wifiOff" tone="danger" text={t('cantReceive')} />
           )}
-        </MCard>
-      </MStack>
-      <MAmountSheet
-        ref={amountSheetRef}
-        title={t('amountToReceive')}
-        value={state.amount}
-        onSave={(amount) => {
-          amountSheetRef.current?.dismiss()
-          ask(amount, state.comment)
-        }}
-      />
-      <MTextSheet
-        ref={noteSheetRef}
-        title={t('note')}
-        description={t('noteDescription')}
-        value={state.comment}
-        maxLength={PAYLINK_COMMENT_CHARS}
-        onSave={(comment) => {
-          noteSheetRef.current?.dismiss()
-          ask(state.amount, comment)
-        }}
-      />
-    </MScreen>
+          <MStack center gap="sm">
+            <MPressable
+              accessibilityLabel={value ? undefined : t('invoicePlaceholder')}
+              accessible={!value}
+              disabled={!!value || isCreating}
+              onPress={() => amountSheetRef.current?.present()}
+            >
+              <MQRCode
+                value={qrValue}
+                label={isInvoice ? t('invoiceCode') : t('addressCode')}
+                loading={isCreating}
+                placeholder={t('invoicePlaceholder')}
+              />
+            </MPressable>
+            {state.amount > 0 && (
+              <MAmount sats={state.amount} size="heading" weight="bold" />
+            )}
+            {/* Empty lines for what comes with the invoice */}
+            {(value || isCreating) && (
+              <MText weight="medium" center numberOfLines={1}>
+                {value && isInvoice ? shorten(value, 12) : (value ?? ' ')}
+              </MText>
+            )}
+            {state.amount > 0 && (
+              <MRow gap="xxs">
+                <MText size="caption" color="muted">
+                  {isInvoice ? t('expiresIn') : ' '}
+                </MText>
+                {isInvoice && (
+                  <MTimer
+                    expiresAt={request.expiresAt}
+                    onExpire={() => handleExpire(request.bolt11)}
+                  />
+                )}
+              </MRow>
+            )}
+            {!value && ownsAddress && paylink.isSuccess && !address && (
+              <MButton
+                text={t('getAddress')}
+                size="small"
+                variant="secondary"
+                icon="zap"
+                loading={createAddress.isPending}
+                onPress={() => createAddress.mutate()}
+              />
+            )}
+          </MStack>
+          <MCard list>
+            <MListItem
+              icon="coins"
+              title={t('amount')}
+              subtitle={
+                state.amount > 0
+                  ? amounts.withUnit(state.amount)
+                  : t(value ? 'amountOptional' : 'amountMissing')
+              }
+              onPress={() => amountSheetRef.current?.present()}
+              trailing={
+                state.amount > 0 ? (
+                  <MIconButton
+                    inline
+                    icon="close"
+                    label={t('clearAmount')}
+                    size={18}
+                    color={Colors.muted}
+                    onPress={clearAmount}
+                  />
+                ) : undefined
+              }
+            />
+            {state.amount > 0 && (
+              <MListItem
+                icon="pencil"
+                title={t('note')}
+                subtitle={state.comment || t('noteOptional')}
+                onPress={() => noteSheetRef.current?.present()}
+              />
+            )}
+          </MCard>
+        </MStack>
+        <MAmountSheet
+          ref={amountSheetRef}
+          title={t('amountToReceive')}
+          value={state.amount}
+          onSave={(amount) => {
+            amountSheetRef.current?.dismiss()
+            ask(amount, state.comment)
+          }}
+        />
+        <MTextSheet
+          ref={noteSheetRef}
+          title={t('note')}
+          description={t('noteDescription')}
+          value={state.comment}
+          maxLength={PAYLINK_COMMENT_CHARS}
+          onSave={(comment) => {
+            noteSheetRef.current?.dismiss()
+            ask(state.amount, comment)
+          }}
+        />
+      </MScreen>
+    </MStep>
   )
 }
 

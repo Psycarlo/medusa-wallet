@@ -1,5 +1,4 @@
 import { useEffect, useReducer, useRef, useState } from 'react'
-import { StyleSheet } from 'react-native'
 
 import { forgetPendingPayment } from '@/api/queryClient'
 import MStep from '@/components/MStep'
@@ -124,14 +123,12 @@ export default function PayFlow({ target, initialWalletId }: PayFlowProps) {
   }
 
   return (
-    <MStep index={STEPS[state.phase]} style={styles.step}>
+    <MStep
+      fill
+      index={STEPS[state.phase]}
+      ends={STEPS[state.phase] === STEPS.paid}
+    >
       {renderStep()}
     </MStep>
   )
 }
-
-const styles = StyleSheet.create({
-  step: {
-    flex: 1
-  }
-})

@@ -3,6 +3,7 @@ import { useState } from 'react'
 
 import MButton from '@/components/MButton'
 import MEmptyState from '@/components/MEmptyState'
+import MStep from '@/components/MStep'
 import SwapGate from '@/components/swap/SwapGate'
 import SwapProgress from '@/components/swap/SwapProgress'
 import SwapResult from '@/components/swap/SwapResult'
@@ -32,24 +33,26 @@ export default function SwapScreen() {
 
   return (
     <SwapGate asScreen>
-      <MScreen
-        title={finished ? undefined : t(getSwapTitle(swap))}
-        leave="close"
-        footer={
-          finished && (
-            <MButton
-              text={t('done')}
-              onPress={() => router.dismissTo('/bridge')}
-            />
-          )
-        }
-      >
-        {finished ? (
-          <SwapResult swap={swap} fresh={!wasFinished} />
-        ) : (
-          <SwapProgress swap={swap} />
-        )}
-      </MScreen>
+      <MStep fill ends={finished} index={finished ? 1 : 0}>
+        <MScreen
+          title={finished ? undefined : t(getSwapTitle(swap))}
+          leave="close"
+          footer={
+            finished && (
+              <MButton
+                text={t('done')}
+                onPress={() => router.dismissTo('/bridge')}
+              />
+            )
+          }
+        >
+          {finished ? (
+            <SwapResult swap={swap} fresh={!wasFinished} />
+          ) : (
+            <SwapProgress swap={swap} />
+          )}
+        </MScreen>
+      </MStep>
     </SwapGate>
   )
 }
