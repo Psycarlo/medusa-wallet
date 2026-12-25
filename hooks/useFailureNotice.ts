@@ -1,7 +1,5 @@
-import { toast } from 'sonner-native'
-
 import { useSettingsStore } from '@/store/settings'
-import haptics from '@/utils/haptics'
+import toast from '@/utils/toast'
 
 import useAmounts from './useAmounts'
 import useT from './useT'
@@ -15,7 +13,6 @@ function useFailureNotice() {
   const hideAmounts = useSettingsStore((state) => state.hideAmounts)
 
   return (sats: number) => {
-    haptics.error()
     toast.error(
       hideAmounts
         ? t('paymentFailed')

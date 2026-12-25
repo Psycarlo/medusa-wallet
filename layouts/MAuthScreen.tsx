@@ -1,7 +1,6 @@
 import { useRef } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useKeyboardState } from 'react-native-keyboard-controller'
-import { toast } from 'sonner-native'
 
 import type { MSheetRef } from '@/components/MBottomSheet'
 import MButton from '@/components/MButton'
@@ -13,6 +12,7 @@ import useChangeServer from '@/hooks/mutation/useChangeServer'
 import useT from '@/hooks/useT'
 import { useSettingsStore } from '@/store/settings'
 import { space } from '@/styles'
+import toast from '@/utils/toast'
 import { getHost } from '@/utils/url'
 
 import MHero from './MHero'

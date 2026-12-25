@@ -8,7 +8,6 @@ import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import { Linking, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { toast } from 'sonner-native'
 
 import MButton from '@/components/MButton'
 import MCameraOverlay from '@/components/MCameraOverlay'
@@ -19,8 +18,9 @@ import useAppActive from '@/hooks/useAppActive'
 import useOpenDestination from '@/hooks/useOpenDestination'
 import useT from '@/hooks/useT'
 import MRow from '@/layouts/MRow'
-import { Colors, screenPadding, space } from '@/styles'
+import { Colors, headerHeight, screenPadding, space } from '@/styles'
 import haptics from '@/utils/haptics'
+import toast from '@/utils/toast'
 
 /** Time to move the camera away from a code that can't be paid */
 const PAUSE_AFTER_PROBLEM = 2500
@@ -58,7 +58,6 @@ export default function Scan() {
     const problem = await openInput(input)
     if (!problem) return haptics.success()
 
-    haptics.error()
     toast.error(t(problem), { id: 'scan' })
     setTimeout(() => {
       busy.current = false
@@ -93,10 +92,7 @@ export default function Scan() {
           <MCameraOverlay />
         </>
       )}
-      <MRow
-        justify="space-between"
-        style={[styles.header, { paddingTop: top + space.xs }]}
-      >
+      <MRow justify="space-between" style={[styles.header, { marginTop: top }]}>
         <MIconButton
           icon="close"
           label={t('close')}
@@ -111,7 +107,10 @@ export default function Scan() {
             label={torch ? t('torchOff') : t('torchOn')}
             variant="surface"
             color={torch ? Colors.bitcoin : Colors.white}
-            onPress={() => setTorch(!torch)}
+            onPress={() => {
+              haptics.select()
+              setTorch(!torch)
+            }}
           />
         )}
       </MRow>
@@ -153,6 +152,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.dark
   },
   header: {
+    height: headerHeight,
     paddingHorizontal: screenPadding
   },
   middle: {

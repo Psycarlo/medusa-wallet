@@ -1,7 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 import { useRef, useState } from 'react'
-import { toast } from 'sonner-native'
 
 import { refreshPayments } from '@/api/queryClient'
 import type { MSheetRef } from '@/components/MBottomSheet'
@@ -20,7 +19,7 @@ import MScreen from '@/layouts/MScreen'
 import { getActiveSwap, useSwapsStore } from '@/store/swaps'
 import { restoreSwaps } from '@/swaps'
 import { getSwapErrorKey } from '@/swaps/errors'
-import haptics from '@/utils/haptics'
+import toast from '@/utils/toast'
 
 /** Phrases get numbers, line breaks and capital letters when they are copied */
 function getWords(text: string) {
@@ -41,7 +40,6 @@ function RestoreForm() {
   const restore = useMutation({
     mutationFn: () => restoreSwaps(words.join(' '), accountId ?? ''),
     onSuccess: () => {
-      haptics.success()
       toast.success(t('swap.restore.done'))
       refreshPayments()
       router.dismissTo('/bridge')

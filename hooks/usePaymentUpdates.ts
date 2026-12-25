@@ -1,13 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useEffectEvent } from 'react'
-import { toast } from 'sonner-native'
 
 import lnbits from '@/api/lnbits'
 import { isPaymentOnScreen, refreshPayments } from '@/api/queryClient'
 import { openWalletSocket, type PaymentUpdate } from '@/api/walletSocket'
 import { useSettingsStore } from '@/store/settings'
-import haptics from '@/utils/haptics'
 import { announceReceived } from '@/utils/receivedPayments'
+import toast from '@/utils/toast'
 
 import useWallets from './query/useWallets'
 import useAmounts from './useAmounts'
@@ -37,7 +36,6 @@ function usePaymentUpdates() {
 
       // The screen that waits for this payment has its own way to say it
       if (type !== 'in' || state !== 'success' || isOnScreen) return
-      haptics.success()
       if (announceReceived({ sats, inkey })) return
       toast.success(
         hideAmounts ? t('paymentReceived') : `+${amounts.withUnit(sats)}`

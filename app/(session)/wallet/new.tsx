@@ -1,7 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
-import { toast } from 'sonner-native'
 
 import lnbits from '@/api/lnbits'
 import MButton from '@/components/MButton'
@@ -15,6 +14,7 @@ import MScreen from '@/layouts/MScreen'
 import MStack from '@/layouts/MStack'
 import { useWalletsStore } from '@/store/wallets'
 import { getErrorKey } from '@/utils/errors'
+import toast from '@/utils/toast'
 
 export default function NewWallet() {
   const t = useT()

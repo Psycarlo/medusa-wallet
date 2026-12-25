@@ -2,7 +2,6 @@ import * as Application from 'expo-application'
 import { usePathname, useRouter } from 'expo-router'
 import { useEffect, useEffectEvent, useRef } from 'react'
 import { Linking } from 'react-native'
-import { toast } from 'sonner-native'
 
 import { ApiError } from '@/api/http'
 import { LATEST_RELEASE_URL } from '@/config/github'
@@ -18,6 +17,7 @@ import { useSwapsStore } from '@/store/swaps'
 import { useVersionStore } from '@/store/version'
 import { endSession } from '@/utils/session'
 import { getSwapStatus } from '@/utils/swap'
+import toast from '@/utils/toast'
 import { isGreaterVersion } from '@/utils/version'
 
 /** The server does not accept the token any more */

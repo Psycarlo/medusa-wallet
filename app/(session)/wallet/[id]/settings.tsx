@@ -1,7 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useRef } from 'react'
-import { toast } from 'sonner-native'
 
 import lnbits from '@/api/lnbits'
 import type { MSheetRef } from '@/components/MBottomSheet'
@@ -21,6 +20,7 @@ import MScreen from '@/layouts/MScreen'
 import MStack from '@/layouts/MStack'
 import { useWalletsStore } from '@/store/wallets'
 import { getErrorKey } from '@/utils/errors'
+import toast from '@/utils/toast'
 import { getWalletColor, isDefaultWallet } from '@/utils/wallet'
 
 export default function WalletSettings() {

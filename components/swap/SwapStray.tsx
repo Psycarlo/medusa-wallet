@@ -1,7 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 import { useRef, useState } from 'react'
-import { toast } from 'sonner-native'
 
 import { refreshPayments } from '@/api/queryClient'
 import MBottomSheet, { type MSheetRef } from '@/components/MBottomSheet'
@@ -14,6 +13,7 @@ import useAmounts from '@/hooks/useAmounts'
 import useT from '@/hooks/useT'
 import { returnDeposit } from '@/swaps'
 import { getMinDeposit, getMissingDeposit } from '@/swaps/limits'
+import toast from '@/utils/toast'
 
 import SwapAddress from './SwapAddress'
 

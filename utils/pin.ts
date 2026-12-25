@@ -1,7 +1,6 @@
-import { toast } from 'sonner-native'
-
 import { t } from '@/locales'
 import { useAuthStore } from '@/store/auth'
+import toast from '@/utils/toast'
 
 import { endSession } from './session'
 
