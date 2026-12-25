@@ -1,18 +1,14 @@
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useEffectEvent } from 'react'
-import { View } from 'react-native'
 
 import MEmptyState from '@/components/MEmptyState'
-import MSpinner from '@/components/MSpinner'
-import MText from '@/components/MText'
+import MLoading from '@/components/MLoading'
 import PayFlow from '@/components/pay/PayFlow'
 import usePayTarget from '@/hooks/query/usePayTarget'
 import useOpenDestination from '@/hooks/useOpenDestination'
 import useT from '@/hooks/useT'
 import MScreen from '@/layouts/MScreen'
-import MStack from '@/layouts/MStack'
 import type { TranslationKey } from '@/locales'
-import { space } from '@/styles'
 import {
   type Destination,
   getDestinationProblem,
@@ -98,12 +94,7 @@ export default function Pay() {
           action={getAction()}
         />
       ) : (
-        <View style={{ paddingTop: space['2xl'] }}>
-          <MStack center gap="md">
-            <MSpinner size="large" />
-            <MText color="muted">{t('askingRecipient')}</MText>
-          </MStack>
-        </View>
+        <MLoading text={t('askingRecipient')} />
       )}
     </MScreen>
   )

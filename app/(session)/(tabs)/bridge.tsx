@@ -1,7 +1,6 @@
-import { RefreshControl } from 'react-native'
-
 import MCard from '@/components/MCard'
 import MEmptyState from '@/components/MEmptyState'
+import MRefreshControl from '@/components/MRefreshControl'
 import MText from '@/components/MText'
 import SwapDirection from '@/components/swap/SwapDirection'
 import SwapGate from '@/components/swap/SwapGate'
@@ -12,7 +11,6 @@ import useT from '@/hooks/useT'
 import MStack from '@/layouts/MStack'
 import MTabScreen from '@/layouts/MTabScreen'
 import { getActiveSwap, useSwapsStore } from '@/store/swaps'
-import { Colors } from '@/styles'
 
 export default function Bridge() {
   const t = useT()
@@ -26,13 +24,7 @@ export default function Bridge() {
       title={t('bridge')}
       description={t('swap.description')}
       refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          onRefresh={handleRefresh}
-          tintColor={Colors.bitcoin}
-          colors={[Colors.bitcoin]}
-          progressBackgroundColor={Colors.raised}
-        />
+        <MRefreshControl refreshing={refreshing} onRefresh={handleRefresh} />
       }
     >
       <SwapGate>

@@ -1,4 +1,6 @@
-import { ScrollView, StyleSheet } from 'react-native'
+import { useScrollToTop } from 'expo-router'
+import { useRef } from 'react'
+import { ScrollView, type ScrollViewInstance, StyleSheet } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import MText from '@/components/MText'
@@ -23,9 +25,13 @@ export default function MTabScreen({
 }: MTabScreenProps) {
   const { top } = useSafeAreaInsets()
   const bottomSpace = useTabBarSpace()
+  const scrollRef = useRef<ScrollViewInstance>(null)
+  // Pressing the tab again
+  useScrollToTop(scrollRef)
 
   return (
     <ScrollView
+      ref={scrollRef}
       showsVerticalScrollIndicator={false}
       refreshControl={refreshControl}
       contentContainerStyle={[

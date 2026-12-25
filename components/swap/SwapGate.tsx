@@ -1,13 +1,13 @@
 import { useState } from 'react'
-import { toast } from 'sonner-native'
 
 import MEmptyState from '@/components/MEmptyState'
-import MSpinner from '@/components/MSpinner'
+import MLoading from '@/components/MLoading'
 import useAccountId from '@/hooks/useAccountId'
 import useDeviceAuth from '@/hooks/useDeviceAuth'
 import useT from '@/hooks/useT'
 import MScreen from '@/layouts/MScreen'
 import { useSwapsStore } from '@/store/swaps'
+import toast from '@/utils/toast'
 
 type SwapGateProps = {
   /** The children are a whole screen */
@@ -53,7 +53,7 @@ export default function SwapGate({
       }}
     />
   ) : (
-    <MSpinner size="large" />
+    <MLoading />
   )
 
   return asScreen ? <MScreen leave="close">{locked}</MScreen> : locked

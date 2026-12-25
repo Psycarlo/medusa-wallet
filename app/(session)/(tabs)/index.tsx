@@ -10,7 +10,6 @@ import MPaymentActions from '@/components/MPaymentActions'
 import MPaymentList from '@/components/MPaymentList'
 import MPaymentRow from '@/components/MPaymentRow'
 import MReminder from '@/components/MReminder'
-import MSkeleton from '@/components/MSkeleton'
 import MText from '@/components/MText'
 import MWalletCarousel from '@/components/MWalletCarousel'
 import SwapNews from '@/components/swap/SwapNews'
@@ -22,7 +21,6 @@ import useRefresh from '@/hooks/useRefresh'
 import useT from '@/hooks/useT'
 import useTabBarSpace from '@/hooks/useTabBarSpace'
 import MRow from '@/layouts/MRow'
-import MStack from '@/layouts/MStack'
 import { space } from '@/styles'
 import { getErrorKey } from '@/utils/errors'
 import { getTransactionKey } from '@/utils/history'
@@ -49,15 +47,10 @@ export default function Home() {
 
   const header = (
     <View style={[styles.header, { paddingTop: top + space.md }]}>
-      {loading ? (
-        <MStack gap="sm">
-          <MSkeleton width={110} height={16} />
-          <MSkeleton width={230} height={44} />
-          <MSkeleton width={90} height={18} />
-        </MStack>
-      ) : (
-        <MBalance label={t('totalBalance')} sats={getTotalBalance(wallets)} />
-      )}
+      <MBalance
+        label={t('totalBalance')}
+        sats={loading ? undefined : getTotalBalance(wallets)}
+      />
       <MPaymentActions />
       {/* Below the buttons, which stay where the finger expects them */}
       {outdated && (
@@ -149,9 +142,11 @@ const styles = StyleSheet.create({
   header: {
     gap: space.lg
   },
-  // Its text ends where everything else does
+  // Its text ends where everything else does, and the title keeps its place
+  // when it comes
   seeAll: {
-    marginRight: -space.md
+    marginRight: -space.md,
+    marginVertical: -space.xs
   },
   failed: {
     flex: 1,

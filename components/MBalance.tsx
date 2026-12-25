@@ -1,6 +1,7 @@
-import { StyleSheet } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import useAmounts from '@/hooks/useAmounts'
+import useRollingNumber from '@/hooks/useRollingNumber'
 import useT from '@/hooks/useT'
 import MRow from '@/layouts/MRow'
 import { useSettingsStore } from '@/store/settings'
@@ -8,20 +9,21 @@ import { Colors, space } from '@/styles'
 import haptics from '@/utils/haptics'
 
 import MAmount from './MAmount'
+import MChangingIcon from './MChangingIcon'
 import MFiat from './MFiat'
-import MIcon from './MIcon'
 import MPressable from './MPressable'
+import MSkeleton from './MSkeleton'
 import MText from './MText'
 
-type MBalanceProps = {
+type LoadedProps = {
   label: string
   sats: number
 }
 
-/** The large balance. Tapping it hides every amount */
-export default function MBalance({ label, sats }: MBalanceProps) {
+function Loaded({ label, sats }: LoadedProps) {
   const t = useT()
   const amounts = useAmounts()
+  const shownSats = useRollingNumber(sats)
   const hidden = useSettingsStore((state) => state.hideAmounts)
   const toggleHideAmounts = useSettingsStore((state) => state.toggleHideAmounts)
 
@@ -42,15 +44,55 @@ export default function MBalance({ label, sats }: MBalanceProps) {
         <MText color="muted" weight="medium">
           {label}
         </MText>
-        <MIcon
-          name={hidden ? 'eyeOff' : 'eye'}
+        <MChangingIcon
+          icon={{ name: 'eye', color: Colors.muted }}
+          other={{ name: 'eyeOff', color: Colors.muted }}
+          changed={hidden}
           size={16}
-          color={Colors.muted}
         />
       </MRow>
-      <MAmount sats={sats} size="display" weight="bold" hideable />
-      <MFiat sats={sats} size="title" hideable />
+      <MAmount sats={shownSats} size="display" weight="bold" hideable />
+      <MFiat sats={shownSats} size="title" hideable />
     </MPressable>
+  )
+}
+
+type LoadingLineProps = {
+  size: React.ComponentProps<typeof MText>['size']
+  width: number
+  height: number
+}
+
+/** As tall as the text that will be there */
+function LoadingLine({ size, ...block }: LoadingLineProps) {
+  return (
+    <View style={styles.loading}>
+      <MText size={size}> </MText>
+      <View style={styles.block}>
+        <MSkeleton {...block} />
+      </View>
+    </View>
+  )
+}
+
+type MBalanceProps = {
+  label: string
+  /** `undefined` while nobody knows */
+  sats: number | undefined
+}
+
+/** The large balance. Tapping it hides every amount */
+export default function MBalance({ label, sats }: MBalanceProps) {
+  if (sats !== undefined) return <Loaded label={label} sats={sats} />
+
+  return (
+    <View style={styles.balance}>
+      <MText color="muted" weight="medium">
+        {label}
+      </MText>
+      <LoadingLine size="display" width={220} height={36} />
+      <LoadingLine size="title" width={96} height={16} />
+    </View>
   )
 }
 
@@ -58,5 +100,11 @@ const styles = StyleSheet.create({
   balance: {
     gap: space.xxs,
     paddingVertical: space.xs
+  },
+  loading: {
+    justifyContent: 'center'
+  },
+  block: {
+    position: 'absolute'
   }
 })

@@ -21,6 +21,16 @@ type SwapQuoteProps = {
 
 const MINUTES_IN_HOUR = 60
 
+/** What every quote has */
+const LOADING_ROWS = {
+  deposit: [
+    'swap.quote.leavesDeposit',
+    'swap.quote.serverFee',
+    'swap.quote.time'
+  ],
+  other: ['swap.quote.leaves', 'swap.quote.serverFee', 'swap.quote.time']
+} as const
+
 /** What each one takes, and how long it is. The rest is in `SwapTotal` */
 export default function SwapQuote({
   quote,
@@ -49,9 +59,9 @@ export default function SwapQuote({
   if (!quote)
     return (
       <MCard list>
-        {['total', 'fee', 'time'].map((row) => (
-          <MDetail key={row} label=" ">
-            <MSkeleton width={120} height={18} />
+        {LOADING_ROWS[source === 'deposit' ? 'deposit' : 'other'].map((row) => (
+          <MDetail key={row} label={t(row)}>
+            <MSkeleton width={96} height={14} />
           </MDetail>
         ))}
       </MCard>

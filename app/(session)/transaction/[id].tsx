@@ -6,8 +6,8 @@ import MCopyRow from '@/components/MCopyRow'
 import MDetail from '@/components/MDetail'
 import MEmptyState from '@/components/MEmptyState'
 import MFiat from '@/components/MFiat'
+import MLoading from '@/components/MLoading'
 import MResult from '@/components/MResult'
-import MSpinner from '@/components/MSpinner'
 import PayMessage from '@/components/pay/PayMessage'
 import useHistoricalPrice from '@/hooks/query/useHistoricalPrice'
 import useTransaction from '@/hooks/query/useTransaction'
@@ -119,7 +119,7 @@ export default function TransactionScreen() {
           action={{ text: t('tryAgain'), onPress: () => transaction.refetch() }}
         />
       ) : (
-        <MSpinner size="large" />
+        <MLoading />
       )}
     </MScreen>
   )

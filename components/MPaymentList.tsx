@@ -1,11 +1,12 @@
-import { FlashList } from '@shopify/flash-list'
-import { useRouter } from 'expo-router'
+import { FlashList, type FlashListRef } from '@shopify/flash-list'
+import { useRouter, useScrollToTop } from 'expo-router'
+import { useRef } from 'react'
 import { StyleSheet, View } from 'react-native'
 
 import useFormat from '@/hooks/useFormat'
 import useT from '@/hooks/useT'
 import useToday from '@/hooks/useToday'
-import { screenPadding, space } from '@/styles'
+import { radius, screenPadding, space } from '@/styles'
 import type { Transaction } from '@/types/transaction'
 import type { Wallet } from '@/types/wallet'
 import {
@@ -16,6 +17,7 @@ import {
 } from '@/utils/history'
 
 import MPaymentRow from './MPaymentRow'
+import MRefreshControl from './MRefreshControl'
 import MSkeleton from './MSkeleton'
 import MSpinner from './MSpinner'
 import MText from './MText'
@@ -62,17 +64,25 @@ function Day({ timestamp }: { timestamp: number }) {
   )
 }
 
+/** With the place of the first day, so they do not move when they come */
 function LoadingRows() {
-  return SKELETON_ROWS.map((row) => (
-    <View key={row} style={styles.loadingRow}>
-      <MSkeleton width={42} height={42} radius={21} />
-      <View style={styles.loadingTexts}>
-        <MSkeleton width="55%" height={14} />
-        <MSkeleton width="30%" height={12} />
+  return (
+    <>
+      <View style={styles.day}>
+        <MText size="caption"> </MText>
       </View>
-      <MSkeleton width={72} height={14} />
-    </View>
-  ))
+      {SKELETON_ROWS.map((row) => (
+        <View key={row} style={styles.loadingRow}>
+          <MSkeleton width={40} height={40} radius={radius.full} />
+          <View style={styles.loadingTexts}>
+            <MSkeleton width="55%" height={14} />
+            <MSkeleton width="30%" height={12} />
+          </View>
+          <MSkeleton width={72} height={14} />
+        </View>
+      ))}
+    </>
+  )
 }
 
 /** Payments by day. Also the whole scroll of the screens that have one */
@@ -89,6 +99,9 @@ export default function MPaymentList({
   loadingMore = false
 }: MPaymentListProps) {
   const router = useRouter()
+  const listRef = useRef<FlashListRef<HistoryItem>>(null)
+  // In a tab, pressing it again
+  useScrollToTop(listRef)
   const items = groupByDay(transactions)
 
   function renderItem({ item }: { item: HistoryItem }) {
@@ -115,6 +128,7 @@ export default function MPaymentList({
 
   return (
     <FlashList
+      ref={listRef}
       data={items}
       renderItem={renderItem}
       keyExtractor={(item) =>
@@ -134,8 +148,9 @@ export default function MPaymentList({
       }
       // New payments go on top, where they can be seen
       maintainVisibleContentPosition={{ disabled: true }}
-      refreshing={refreshing}
-      onRefresh={onRefresh}
+      refreshControl={
+        <MRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+      }
       onEndReached={onEndReached}
       onEndReachedThreshold={0.6}
       keyboardShouldPersistTaps="handled"

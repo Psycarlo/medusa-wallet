@@ -11,6 +11,7 @@ import MCard from '@/components/MCard'
 import MDetail from '@/components/MDetail'
 import MFiat from '@/components/MFiat'
 import MNotice from '@/components/MNotice'
+import MSkeleton from '@/components/MSkeleton'
 import MTimer from '@/components/MTimer'
 import MWalletPicker from '@/components/MWalletPicker'
 import useAmounts from '@/hooks/useAmounts'
@@ -185,11 +186,16 @@ export default function PayReview({
               {state.comment}
             </MDetail>
           )}
-          <MDetail label={t('fee')}>
-            {feeReserve === undefined
-              ? '...'
-              : t('feeUpTo', { amount: amounts.withUnit(feeReserve) })}
-          </MDetail>
+          {/* Without an invoice nobody knows it */}
+          {!invoice.isError && (
+            <MDetail label={t('fee')}>
+              {feeReserve === undefined ? (
+                <MSkeleton width={96} height={14} />
+              ) : (
+                t('feeUpTo', { amount: amounts.withUnit(feeReserve) })
+              )}
+            </MDetail>
+          )}
           {hasTimer && !paying && !expired && (
             <MDetail label={t('expiresIn')}>
               <MTimer expiresAt={expiresAt} onExpire={handleExpire} />

@@ -2,7 +2,6 @@ import { useMutation } from '@tanstack/react-query'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useRef, useState } from 'react'
 import { StyleSheet } from 'react-native'
-import { toast } from 'sonner-native'
 
 import MAmount from '@/components/MAmount'
 import MAmountSheet from '@/components/MAmountSheet'
@@ -30,6 +29,7 @@ import { getActiveSwap, useSwapsStore } from '@/store/swaps'
 import { Colors, radius, space } from '@/styles'
 import { startSwap } from '@/swaps'
 import { getSwapErrorKey } from '@/swaps/errors'
+import toast from '@/utils/toast'
 
 function SwapForm() {
   const t = useT()
@@ -108,6 +108,7 @@ function SwapForm() {
           <MButton
             text={t('swap.enterAmount')}
             disabled={!range || range.max < range.min}
+            loading={server.isPending}
             onPress={() => amountSheetRef.current?.present()}
           />
         ) : (
@@ -200,7 +201,7 @@ function SwapForm() {
           }}
         />
       ) : (
-        (sats > 0 || server.isPending) && (
+        sats > 0 && (
           <SwapQuote
             quote={quote}
             sats={sats}
