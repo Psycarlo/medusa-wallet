@@ -16,7 +16,8 @@ const BEFORE = 0
 const HERE = 1
 const GONE = 2
 
-/** The last step is almost gone by then, so they are not read at once */
+/** The last step is almost gone by then, so both are not read at once. The one
+ * that ends a task does not wait: what is in it takes its time */
 const DELAY = 70
 
 type StepProps = {
@@ -39,8 +40,11 @@ function Step({ still, leaves, side, style, onGone, children }: StepProps) {
           if (finished) scheduleOnRN(onGone)
         })
       )
-    else progress.set(withDelay(DELAY, withTiming(HERE, Motion.enter)))
-  }, [progress, leaves, onGone])
+    else
+      progress.set(
+        withDelay(side === 0 ? 0 : DELAY, withTiming(HERE, Motion.enter))
+      )
+  }, [progress, leaves, side, onGone])
 
   const stepStyle = useAnimatedStyle(() => ({
     opacity: interpolate(progress.get(), [BEFORE, HERE, GONE], [0, 1, 0]),
