@@ -27,6 +27,8 @@ All notable changes to this project will be documented in this file.
 ### Changed
 
 - New design for every screen, with the same colors and font;
+- Payments that arrive or leave are shown with the light of the jellyfish;
+- New transitions between screens and steps;
 - Vibrations use the effects of each phone and follow its settings;
 - Token, wallet keys and settings are encrypted on the phone. The session, PIN and settings of v0.3.0 are kept;
 - Numbers and dates follow the language of the app;

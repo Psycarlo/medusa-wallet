@@ -106,6 +106,15 @@ the PIN and the swap phrase never go in these stores: they are only in
 - Things appear with `MAppear`, steps of a task change inside `MStep`, and
   `MResult` with `fresh` says how something ended. No `entering` animations:
   one that is interrupted can stay in its first frame.
+- Money that arrives or leaves is light: `utils/light.ts` decides where each
+  grain is, `MLight` draws it over the app and `MResult` plays it. Only for
+  payments and swaps that ended well, so it stays special. The splash has the
+  same jellyfish (`utils/jellyfish.ts`).
+- What was copied or saved is said by the button itself: its icon becomes a
+  check that is drawn (`doneText` and `done` of `MButton`, `MChangingIcon`).
+- How the screens move on Android is in `plugins/withScreenTransitions.js`,
+  which needs a new native build.
+- A worklet can only use functions that are defined above it.
 - Vibrations come from `utils/haptics.ts`. `MButton`, `MChip`, switches, toasts
   and a `fresh` result already have theirs: do not add another one. Opening a
   screen from a row has none.
