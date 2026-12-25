@@ -1,12 +1,18 @@
 import { FlashList, type FlashListRef } from '@shopify/flash-list'
 import { useRouter, useScrollToTop } from 'expo-router'
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { StyleSheet, View } from 'react-native'
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withTiming
+} from 'react-native-reanimated'
 
 import useFormat from '@/hooks/useFormat'
 import useT from '@/hooks/useT'
 import useToday from '@/hooks/useToday'
-import { radius, screenPadding, space } from '@/styles'
+import { Motion, radius, screenPadding, space } from '@/styles'
 import type { Transaction } from '@/types/transaction'
 import type { Wallet } from '@/types/wallet'
 import {
@@ -25,6 +31,9 @@ import MText from './MText'
 const SKELETON_ROWS = ['first', 'second', 'third', 'fourth']
 /** All that fits in a screen, so the rows do not come two by two */
 const FIRST_ROWS = { initialDrawBatchSize: 14 }
+/** Milliseconds until the list has measured the first rows. Before that they
+ * are far from each other */
+const ROWS_DELAY = 50
 
 type MPaymentListProps = {
   transactions: Transaction[]
@@ -106,7 +115,13 @@ export default function MPaymentList({
   useScrollToTop(listRef)
   const items = groupByDay(transactions)
 
-  function renderItem({ item }: { item: HistoryItem }) {
+  const opacity = useSharedValue(loading ? 0 : 1)
+  useEffect(() => {
+    opacity.set(loading ? 0 : withDelay(ROWS_DELAY, withTiming(1, Motion.fade)))
+  }, [opacity, loading])
+  const rowStyle = useAnimatedStyle(() => ({ opacity: opacity.get() }))
+
+  function renderRow(item: HistoryItem) {
     if (item.type === 'day') return <Day timestamp={item.timestamp} />
 
     const { id, type, walletId } = item.transaction
@@ -132,7 +147,9 @@ export default function MPaymentList({
     <FlashList
       ref={listRef}
       data={items}
-      renderItem={renderItem}
+      renderItem={({ item }) => (
+        <Animated.View style={rowStyle}>{renderRow(item)}</Animated.View>
+      )}
       keyExtractor={(item) =>
         item.type === 'day'
           ? `day:${item.timestamp}`
