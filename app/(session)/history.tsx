@@ -2,13 +2,11 @@ import { useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
 import type { MSheetRef } from '@/components/MBottomSheet'
+import MChip from '@/components/MChip'
 import MEmptyState from '@/components/MEmptyState'
-import MIcon from '@/components/MIcon'
 import MPaymentList from '@/components/MPaymentList'
-import MPressable from '@/components/MPressable'
 import MSegmented from '@/components/MSegmented'
 import MSelectSheet from '@/components/MSelectSheet'
-import MText from '@/components/MText'
 import MTextInput from '@/components/MTextInput'
 import useHistory from '@/hooks/query/useHistory'
 import useWallets from '@/hooks/query/useWallets'
@@ -17,7 +15,7 @@ import useRefresh from '@/hooks/useRefresh'
 import useT from '@/hooks/useT'
 import MRow from '@/layouts/MRow'
 import MScreen from '@/layouts/MScreen'
-import { Colors, radius, screenPadding, space } from '@/styles'
+import { screenPadding, space } from '@/styles'
 import type { HistoryFilters } from '@/types/history'
 import { getErrorKey } from '@/utils/errors'
 
@@ -29,37 +27,6 @@ const NO_FILTERS: HistoryFilters = {
   direction: 'all',
   walletId: null,
   period: 'all'
-}
-
-/** They are lower than what a finger needs */
-const FILTER_SLOP = { top: 4, bottom: 4 }
-
-type FilterProps = { text: string; active: boolean; onPress: () => void }
-
-function Filter({ text, active, onPress }: FilterProps) {
-  return (
-    <MPressable
-      accessibilityLabel={text}
-      hitSlop={FILTER_SLOP}
-      onPress={onPress}
-      style={[styles.filter, active && styles.activeFilter]}
-    >
-      <MText
-        size="caption"
-        weight="medium"
-        color={active ? 'bitcoin' : 'muted'}
-        numberOfLines={1}
-        style={styles.filterText}
-      >
-        {text}
-      </MText>
-      <MIcon
-        name="chevronDown"
-        size={14}
-        color={active ? Colors.bitcoin : Colors.muted}
-      />
-    </MPressable>
-  )
 }
 
 export default function History() {
@@ -138,15 +105,17 @@ export default function History() {
         />
         <MRow>
           {wallets.length > 1 && (
-            <Filter
+            <MChip
               text={walletName ?? t('allWallets')}
-              active={walletId !== null}
+              icon="chevronDown"
+              highlighted={walletId !== null}
               onPress={() => walletSheetRef.current?.present()}
             />
           )}
-          <Filter
+          <MChip
             text={t(`periods.${period}`)}
-            active={period !== 'all'}
+            icon="chevronDown"
+            highlighted={period !== 'all'}
             onPress={() => periodSheetRef.current?.present()}
           />
         </MRow>
@@ -194,21 +163,5 @@ const styles = StyleSheet.create({
     gap: space.sm,
     paddingHorizontal: screenPadding,
     paddingBottom: space.xs
-  },
-  filter: {
-    minHeight: 36,
-    maxWidth: 220,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.xxs,
-    paddingHorizontal: space.sm,
-    borderRadius: radius.full,
-    backgroundColor: Colors.raised
-  },
-  activeFilter: {
-    backgroundColor: Colors.bitcoinSoft
-  },
-  filterText: {
-    flexShrink: 1
   }
 })

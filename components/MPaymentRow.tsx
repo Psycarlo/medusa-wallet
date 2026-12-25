@@ -116,8 +116,8 @@ const styles = StyleSheet.create({
     paddingVertical: space.xs
   },
   icon: {
-    width: 42,
-    height: 42,
+    width: 40,
+    height: 40,
     borderRadius: radius.full,
     backgroundColor: Colors.raised,
     alignItems: 'center',

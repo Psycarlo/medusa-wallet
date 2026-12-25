@@ -1,13 +1,13 @@
 import * as Clipboard from 'expo-clipboard'
 import { useState } from 'react'
 import { StyleSheet } from 'react-native'
-import { toast } from 'sonner-native'
 
 import MButton from '@/components/MButton'
 import MTextInput from '@/components/MTextInput'
 import useT from '@/hooks/useT'
 import MRow from '@/layouts/MRow'
 import MStack from '@/layouts/MStack'
+import toast from '@/utils/toast'
 
 type SwapAddressProps = {
   value: string
@@ -60,7 +60,6 @@ export default function SwapAddress({
         <MButton
           text={t('paste')}
           icon="copy"
-          size="small"
           variant="secondary"
           style={styles.button}
           onPress={handlePaste}
@@ -69,7 +68,6 @@ export default function SwapAddress({
           <MButton
             text={t('scan')}
             icon="scan"
-            size="small"
             variant="secondary"
             style={styles.button}
             onPress={onScan}

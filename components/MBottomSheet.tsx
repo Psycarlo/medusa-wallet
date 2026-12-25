@@ -16,7 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import useBackButton from '@/hooks/useBackButton'
 import useT from '@/hooks/useT'
 import { countOpenSheet } from '@/store/sheets'
-import { Colors, radius, screenPadding, space } from '@/styles'
+import { Colors, radius, screenPadding, space, touchSize } from '@/styles'
 
 import MBottomSheetBackdrop from './MBottomSheetBackdrop'
 import MIconButton from './MIconButton'
@@ -120,6 +120,7 @@ export default function MBottomSheet({
             {title}
           </MText>
           <MIconButton
+            inline
             icon="close"
             label={t('close')}
             size={20}
@@ -156,6 +157,7 @@ const styles = StyleSheet.create({
     gap: space.md
   },
   header: {
+    minHeight: touchSize,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between'

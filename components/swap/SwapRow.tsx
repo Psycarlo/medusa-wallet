@@ -69,7 +69,7 @@ export default function SwapRow({ swap }: { swap: Swap }) {
 
 const styles = StyleSheet.create({
   row: {
-    minHeight: 68,
+    minHeight: 64,
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.sm,

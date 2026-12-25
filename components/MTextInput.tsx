@@ -83,22 +83,22 @@ export default function MTextInput({
         />
         {secureTextEntry && (
           <MIconButton
+            inline
             icon={isHidden ? 'eye' : 'eyeOff'}
             label={isHidden ? t('showPassword') : t('hidePassword')}
             size={20}
             color={Colors.muted}
             onPress={() => setIsHidden(!isHidden)}
-            style={styles.eye}
           />
         )}
         {clear && !!props.value && (
           <MIconButton
+            inline
             icon="close"
             label={clear.label}
             size={18}
             color={Colors.muted}
             onPress={clear.onPress}
-            style={styles.eye}
           />
         )}
       </View>
@@ -118,7 +118,7 @@ export default function MTextInput({
 
 const styles = StyleSheet.create({
   field: {
-    gap: 6
+    gap: space.xs
   },
   text: {
     paddingHorizontal: space.xxs
@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
     minHeight: 54,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space.xs,
+    gap: space.sm,
     paddingHorizontal: space.md,
     borderRadius: radius.sm + space.xxs,
     borderWidth: 1,
@@ -146,7 +146,8 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     minHeight: touchSize,
-    paddingVertical: 0,
+    // Android has some by itself
+    padding: 0,
     fontFamily: Typography.regular,
     fontSize: Typography.textSizes.body.fontSize,
     color: Colors.white
@@ -155,8 +156,5 @@ const styles = StyleSheet.create({
     minHeight: 96,
     paddingVertical: space.sm,
     textAlignVertical: 'top'
-  },
-  eye: {
-    marginRight: -space.xs
   }
 })
