@@ -558,7 +558,7 @@ its simulation (levels 1 and 2) can be built while phases 2 to 6 go on.
 - [ ] Upgrade from v0.3.0 tested on a real phone
 - [ ] Changelog, including the three commits after v0.3.0 that it misses, and
       the removal of Buy and auto swaps
-- [ ] README and `hero.png` with the new design
+- [x] README, banner and screenshots with the new design
 - [ ] Website updated, Buy removed
 - [ ] GitHub release with the APK and its SHA-256
 - [ ] Zapstore listing with new screenshots
