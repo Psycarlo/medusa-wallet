@@ -20,7 +20,7 @@ Medusa is a Bitcoin Lightning wallet for Android, on top of [LNbits](https://git
 - **Swap** between Lightning and on-chain on the phone, with [Bark](https://second.tech), without handing the sats to a swap service
 - **Organize** with several wallets per account and a full history to search and filter
 - **Fiat values** in 32 currencies, now and at the time of each payment
-- **Private** by default: PIN and biometric lock, hidden balance, encrypted storage
+- **Protect** it with a PIN or biometrics, and hide the balance. What the app stores is encrypted
 - **English and Portuguese**
 
 ## Download
