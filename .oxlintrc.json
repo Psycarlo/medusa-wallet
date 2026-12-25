@@ -56,6 +56,11 @@
                 "name": "@/locales",
                 "importNames": ["t"],
                 "message": "Use the `useT` hook, so the text follows the language."
+              },
+              {
+                "name": "sonner-native",
+                "importNames": ["toast"],
+                "message": "Use `@/utils/toast`, which can also be felt."
               }
             ]
           }

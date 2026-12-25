@@ -98,6 +98,19 @@ The storage is encrypted with a key that lives in `expo-secure-store`. Even so,
 the PIN and the swap phrase never go in these stores: they are only in
 `expo-secure-store` (`storage/secure.ts`).
 
+## Motion and touch
+
+- Timings and springs come from `Motion` (`styles/motion.ts`), and all of them
+  follow the setting of the phone to reduce motion. Animate `transform` and
+  `opacity` whenever they are enough.
+- Things appear with `MAppear`, steps of a task change inside `MStep`, and
+  `MResult` with `fresh` says how something ended. No `entering` animations:
+  one that is interrupted can stay in its first frame.
+- Vibrations come from `utils/haptics.ts`. `MButton`, `MChip`, switches, toasts
+  and a `fresh` result already have theirs: do not add another one. Opening a
+  screen from a row has none.
+- What is loading takes the space of what comes, so nothing moves.
+
 ## Texts
 
 Components take texts from the `useT` hook, so they follow the language. `t`
