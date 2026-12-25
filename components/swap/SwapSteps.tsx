@@ -3,11 +3,13 @@ import { StyleSheet, View } from 'react-native'
 import Animated, {
   interpolate,
   useAnimatedStyle,
+  useDerivedValue,
   useSharedValue,
   withTiming
 } from 'react-native-reanimated'
 
 import MCard from '@/components/MCard'
+import MDrawnIcon from '@/components/MDrawnIcon'
 import MIcon from '@/components/MIcon'
 import MSpinner from '@/components/MSpinner'
 import MText from '@/components/MText'
@@ -37,10 +39,19 @@ function Check({ isDone }: { isDone: boolean }) {
     opacity: progress.get(),
     transform: [{ scale: interpolate(progress.get(), [0, 1], [0.5, 1]) }]
   }))
+  // Once there is something to write it on
+  const drawn = useDerivedValue(() =>
+    interpolate(progress.get(), [0.6, 1], [0, 1], 'clamp')
+  )
 
   return (
     <Animated.View style={[styles.check, checkStyle]}>
-      <MIcon name="check" size={14} color={Colors.onBitcoin} />
+      <MDrawnIcon
+        name="check"
+        size={14}
+        color={Colors.onBitcoin}
+        progress={drawn}
+      />
     </Animated.View>
   )
 }

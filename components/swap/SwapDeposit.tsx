@@ -80,8 +80,9 @@ export default function SwapDeposit({ address, swap }: SwapDepositProps) {
         />
       </MCard>
       <MButton
-        text={copied ? t('copied') : t('swap.deposit.copyAddress')}
+        text={t('swap.deposit.copyAddress')}
         icon="copy"
+        doneText={t('copied')}
         done={copied}
         variant="secondary"
         onPress={() => copy(address)}

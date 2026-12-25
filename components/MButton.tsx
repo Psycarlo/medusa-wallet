@@ -1,7 +1,14 @@
+import { useEffect } from 'react'
 import { type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native'
+import Animated, {
+  interpolate,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming
+} from 'react-native-reanimated'
 
 import type { IconName } from '@/config/icons'
-import { Colors, radius, space } from '@/styles'
+import { Colors, Motion, radius, space } from '@/styles'
 import haptics from '@/utils/haptics'
 
 import MChangingIcon from './MChangingIcon'
@@ -19,7 +26,9 @@ type MButtonProps = {
   /** `small` is for buttons next to other content */
   size?: 'default' | 'small'
   icon?: IconName
-  /** For what is done at once, like copying: its icon turns into a check */
+  /** For what is done at once, like copying: its icon turns into a check and
+   * its text into this one, while `done` */
+  doneText?: string
   done?: boolean
   loading?: boolean
   disabled?: boolean
@@ -40,6 +49,83 @@ const ICON_COLORS: Record<Variant, string> = {
   danger: Colors.danger
 }
 
+type ContentProps = {
+  icon: IconName
+  text: string
+  doneText: string
+  done: boolean
+  iconSize: number
+  iconColor: string
+  textColor: React.ComponentProps<typeof MText>['color']
+}
+
+/** Turns into what was done. Both texts are in the middle of the button, and
+ * its size is the one of the first */
+function ChangingContent({
+  icon,
+  text,
+  doneText,
+  done,
+  iconSize,
+  iconColor,
+  textColor
+}: ContentProps) {
+  const progress = useSharedValue(done ? 1 : 0)
+  const width = useSharedValue(0)
+  const doneWidth = useSharedValue(0)
+
+  useEffect(() => {
+    progress.set(withTiming(done ? 1 : 0, Motion.enter))
+  }, [progress, done])
+
+  const contentStyle = useAnimatedStyle(() => ({
+    transform: [
+      { translateX: ((width.get() - doneWidth.get()) / 2) * progress.get() }
+    ]
+  }))
+  const textStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(progress.get(), [0, 0.45], [1, 0], 'clamp'),
+    transform: [{ translateY: -progress.get() * space.sm }]
+  }))
+  const doneStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(progress.get(), [0.45, 1], [0, 1], 'clamp'),
+    transform: [{ translateY: (1 - progress.get()) * space.sm }]
+  }))
+
+  return (
+    <Animated.View style={[styles.content, contentStyle]}>
+      <MChangingIcon
+        icon={{ name: icon, color: iconColor }}
+        other={{ name: 'check', color: iconColor }}
+        changed={done}
+        size={iconSize}
+      />
+      <View style={styles.text}>
+        <Animated.View
+          style={textStyle}
+          onLayout={({ nativeEvent }) => width.set(nativeEvent.layout.width)}
+        >
+          <MText color={textColor} weight="semibold" numberOfLines={1}>
+            {text}
+          </MText>
+        </Animated.View>
+        <Animated.View style={[styles.doneText, doneStyle]}>
+          <MText
+            color={textColor}
+            weight="semibold"
+            numberOfLines={1}
+            onLayout={({ nativeEvent }) =>
+              doneWidth.set(nativeEvent.layout.width)
+            }
+          >
+            {doneText}
+          </MText>
+        </Animated.View>
+      </View>
+    </Animated.View>
+  )
+}
+
 /** Up to the 44 points that a finger needs */
 const SMALL_SLOP = { top: 2, bottom: 2 }
 
@@ -49,7 +135,8 @@ export default function MButton({
   variant = 'primary',
   size = 'default',
   icon,
-  done,
+  doneText,
+  done = false,
   loading = false,
   disabled = false,
   style
@@ -82,27 +169,31 @@ export default function MButton({
       ]}
     >
       <View style={[styles.content, loading && styles.hidden]}>
-        {icon && done === undefined && (
-          <MIcon name={icon} size={iconSize} color={iconColor} />
-        )}
-        {icon && done !== undefined && (
-          <MChangingIcon
-            icon={{ name: icon, color: iconColor }}
-            other={{ name: 'check', color: iconColor }}
-            changed={done}
-            size={iconSize}
+        {icon && doneText ? (
+          <ChangingContent
+            icon={icon}
+            text={text}
+            doneText={doneText}
+            done={done}
+            iconSize={iconSize}
+            iconColor={iconColor}
+            textColor={textColor}
           />
+        ) : (
+          <>
+            {icon && <MIcon name={icon} size={iconSize} color={iconColor} />}
+            <MText
+              color={textColor}
+              weight="semibold"
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}
+              style={styles.text}
+            >
+              {text}
+            </MText>
+          </>
         )}
-        <MText
-          color={textColor}
-          weight="semibold"
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.75}
-          style={styles.text}
-        >
-          {text}
-        </MText>
       </View>
       {loading && (
         <View style={styles.spinner}>
@@ -149,6 +240,13 @@ const styles = StyleSheet.create({
   },
   text: {
     flexShrink: 1
+  },
+  // Wide enough for any text, and only as wide as it is inside
+  doneText: {
+    position: 'absolute',
+    left: 0,
+    width: 280,
+    flexDirection: 'row'
   },
   hidden: {
     opacity: 0
