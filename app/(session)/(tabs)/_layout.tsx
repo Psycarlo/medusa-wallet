@@ -13,7 +13,11 @@ export default function TabsLayout() {
     <View style={styles.container}>
       <Tabs
         tabBar={(props) => <MTabBar {...props} />}
-        screenOptions={{ headerShown: false, sceneStyle: styles.scene }}
+        screenOptions={{
+          headerShown: false,
+          sceneStyle: styles.scene,
+          animation: 'fade'
+        }}
       >
         <Tabs.Screen name="index" />
         <Tabs.Screen name="bridge" />
