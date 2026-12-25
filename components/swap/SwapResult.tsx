@@ -39,8 +39,14 @@ function LightningFee({ swap }: { swap: Swap }) {
   )
 }
 
+type SwapResultProps = {
+  swap: Swap
+  /** It ended while it was on the screen */
+  fresh: boolean
+}
+
 /** How a swap ended */
-export default function SwapResult({ swap }: { swap: Swap }) {
+export default function SwapResult({ swap, fresh }: SwapResultProps) {
   const t = useT()
   const format = useFormat()
   const amounts = useAmounts()
@@ -65,6 +71,7 @@ export default function SwapResult({ swap }: { swap: Swap }) {
   return (
     <MStack gap="lg">
       <MResult
+        fresh={fresh}
         tone={isDone ? 'success' : 'danger'}
         title={isDone ? t('swap.done') : t('swap.cancelled')}
         description={getDescription()}

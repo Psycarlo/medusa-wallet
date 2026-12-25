@@ -1,4 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router'
+import { useState } from 'react'
 
 import MButton from '@/components/MButton'
 import MEmptyState from '@/components/MEmptyState'
@@ -19,14 +20,15 @@ export default function SwapScreen() {
     swaps.find((candidate) => candidate.id === id)
   )
 
+  const finished = !!swap && isFinished(swap)
+  const [wasFinished] = useState(finished)
+
   if (!swap)
     return (
       <MScreen leave="close">
         <MEmptyState icon="bridge" title={t('swap.notFound')} />
       </MScreen>
     )
-
-  const finished = isFinished(swap)
 
   return (
     <SwapGate asScreen>
@@ -42,7 +44,11 @@ export default function SwapScreen() {
           )
         }
       >
-        {finished ? <SwapResult swap={swap} /> : <SwapProgress swap={swap} />}
+        {finished ? (
+          <SwapResult swap={swap} fresh={!wasFinished} />
+        ) : (
+          <SwapProgress swap={swap} />
+        )}
       </MScreen>
     </SwapGate>
   )

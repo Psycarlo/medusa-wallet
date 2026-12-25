@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import Animated, {
   useAnimatedStyle,
-  useDerivedValue,
+  useSharedValue,
   withSpring
 } from 'react-native-reanimated'
 
@@ -30,12 +30,18 @@ export default function MSegmented<Value extends string>({
   const segmentWidth = Math.max(width - PADDING * 2, 0) / options.length
   const index = options.findIndex((option) => option.value === value)
 
-  const x = useDerivedValue(() =>
-    withSpring(index * segmentWidth, Motion.softSpring)
-  )
-  const markStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: x.get() }]
-  }))
+  // In segments and not in points: the width is only known after a while
+  const position = useSharedValue(index)
+  const last = options.length - 1
+  useEffect(() => {
+    position.set(withSpring(index, Motion.softSpring))
+  }, [position, index])
+
+  const markStyle = useAnimatedStyle(() => {
+    // The spring goes a bit too far, and it must not leave the track
+    const place = Math.min(Math.max(position.get(), 0), last)
+    return { transform: [{ translateX: place * segmentWidth }] }
+  })
 
   return (
     <View

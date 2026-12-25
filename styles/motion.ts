@@ -24,3 +24,17 @@ export const fade = {
   easing: Easing.out(Easing.quad),
   reduceMotion
 }
+
+/** Goes out from something that just happened */
+export const ripple = {
+  duration: 900,
+  easing: Easing.out(Easing.cubic),
+  reduceMotion
+}
+
+/** The same as `fade` with some way to go, e.g. the next step of a task */
+export const enter = {
+  duration: 280,
+  easing: Easing.bezier(0.23, 1, 0.32, 1),
+  reduceMotion
+}

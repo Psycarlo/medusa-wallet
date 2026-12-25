@@ -1,10 +1,13 @@
 import { useState } from 'react'
+import { StyleSheet } from 'react-native'
 
 import MButton from '@/components/MButton'
+import MStep from '@/components/MStep'
 import MText from '@/components/MText'
 import useT from '@/hooks/useT'
 import MScreen from '@/layouts/MScreen'
 import MStack from '@/layouts/MStack'
+import { space } from '@/styles'
 import { createPhraseQuestions } from '@/swaps/phraseCheck'
 
 type SwapPhraseCheckProps = {
@@ -33,24 +36,32 @@ export default function SwapPhraseCheck({
 
   return (
     <MScreen title={t('swap.phrase.check')} onLeave={() => onFailed('left')}>
-      <MText
-        size="heading"
-        weight="bold"
-        center
-        accessibilityLiveRegion="polite"
-      >
-        {t('swap.phrase.question', { position })}
-      </MText>
-      <MStack gap="sm">
-        {options.map((word) => (
-          <MButton
-            key={`${position}:${word}`}
-            text={word}
-            variant="secondary"
-            onPress={() => handleAnswer(word)}
-          />
-        ))}
-      </MStack>
+      <MStep index={current} style={styles.question}>
+        <MText
+          size="heading"
+          weight="bold"
+          center
+          accessibilityLiveRegion="polite"
+        >
+          {t('swap.phrase.question', { position })}
+        </MText>
+        <MStack gap="sm">
+          {options.map((word) => (
+            <MButton
+              key={word}
+              text={word}
+              variant="secondary"
+              onPress={() => handleAnswer(word)}
+            />
+          ))}
+        </MStack>
+      </MStep>
     </MScreen>
   )
 }
+
+const styles = StyleSheet.create({
+  question: {
+    gap: space.lg
+  }
+})

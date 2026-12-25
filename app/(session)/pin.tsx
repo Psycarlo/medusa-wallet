@@ -1,6 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useReducer } from 'react'
-import { toast } from 'sonner-native'
 
 import MPinPad from '@/components/MPinPad'
 import usePinEntry from '@/hooks/usePinEntry'
@@ -16,14 +15,22 @@ import {
 } from '@/machines/pinSetup'
 import { useAuthStore } from '@/store/auth'
 import { useSettingsStore } from '@/store/settings'
-import haptics from '@/utils/haptics'
 import { verifyPin } from '@/utils/pin'
+import toast from '@/utils/toast'
 
 const TITLES: Record<PinSetupState['step'], TranslationKey> = {
   verify: 'enterYourPin',
   create: 'enterNewPin',
   confirm: 'enterPinAgain',
   done: 'enterPinAgain'
+}
+
+/** Nothing moves at the end: the screen goes away */
+const STEPS: Record<PinSetupState['step'], number> = {
+  verify: 0,
+  create: 1,
+  confirm: 2,
+  done: 2
 }
 
 const DONE_MESSAGES: Record<PinPurpose, TranslationKey> = {
@@ -66,7 +73,6 @@ export default function Pin() {
       removePin()
     }
 
-    haptics.success()
     toast.success(t(DONE_MESSAGES[purpose]))
     router.back()
   }
@@ -98,6 +104,7 @@ export default function Pin() {
     <MScreen scroll={false}>
       <MPinPad
         title={t(TITLES[state.step])}
+        step={STEPS[state.step]}
         message={getMessage()}
         entry={entry}
       />

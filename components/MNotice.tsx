@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native'
 import type { IconName } from '@/config/icons'
 import { Colors, radius, space } from '@/styles'
 
+import MAppear from './MAppear'
 import MButton from './MButton'
 import MIcon from './MIcon'
 import MIconButton from './MIconButton'
@@ -30,7 +31,7 @@ export default function MNotice({
   const color = tone === 'danger' ? Colors.danger : Colors.bitcoin
 
   return (
-    <View
+    <MAppear
       accessibilityLiveRegion="polite"
       style={[styles.notice, tone === 'danger' && styles.danger]}
     >
@@ -51,15 +52,15 @@ export default function MNotice({
       </View>
       {dismiss && (
         <MIconButton
+          inline
           icon="close"
           label={dismiss.label}
           size={18}
           color={Colors.muted}
           onPress={dismiss.onPress}
-          style={styles.dismiss}
         />
       )}
-    </View>
+    </MAppear>
   )
 }
 
@@ -83,8 +84,5 @@ const styles = StyleSheet.create({
   action: {
     alignSelf: 'flex-start',
     marginTop: space.xs
-  },
-  dismiss: {
-    margin: -space.sm
   }
 })

@@ -1,15 +1,23 @@
+import { useEffect } from 'react'
 import { StyleSheet, View } from 'react-native'
-import Animated, { ZoomIn } from 'react-native-reanimated'
+import Animated, {
+  interpolate,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming
+} from 'react-native-reanimated'
 
 import { PIN_SIZE } from '@/config/auth'
 import type { IconName } from '@/config/icons'
 import type usePinEntry from '@/hooks/usePinEntry'
 import useT from '@/hooks/useT'
-import { Colors, radius, screenPadding, space } from '@/styles'
+import { Colors, Motion, radius, screenPadding, space } from '@/styles'
 
 import MButton from './MButton'
 import MIcon from './MIcon'
 import MNumPad from './MNumPad'
+import MStep from './MStep'
 import MText from './MText'
 
 const DIGIT_ICONS: IconName[] = [
@@ -19,8 +27,34 @@ const DIGIT_ICONS: IconName[] = [
   'bitcoin'
 ]
 
+/** Its icon comes with each digit */
+function Digit({ icon, filled }: { icon: IconName; filled: boolean }) {
+  const progress = useSharedValue(filled ? 1 : 0)
+
+  useEffect(() => {
+    progress.set(
+      filled ? withSpring(1, Motion.quickSpring) : withTiming(0, Motion.fade)
+    )
+  }, [progress, filled])
+
+  const fillStyle = useAnimatedStyle(() => ({
+    opacity: progress.get(),
+    transform: [{ scale: interpolate(progress.get(), [0, 1], [0.6, 1]) }]
+  }))
+
+  return (
+    <View style={styles.digit}>
+      <Animated.View style={[styles.fill, fillStyle]}>
+        <MIcon name={icon} size={26} color={Colors.onBitcoin} />
+      </Animated.View>
+    </View>
+  )
+}
+
 type MPinPadProps = {
   title: string
+  /** Place of what is asked, where there is more than one PIN to type */
+  step?: number
   /** What went wrong, or how many attempts are left */
   message?: string
   entry: ReturnType<typeof usePinEntry>
@@ -32,6 +66,7 @@ type MPinPadProps = {
 
 export default function MPinPad({
   title,
+  step = 0,
   message,
   entry,
   onBiometric,
@@ -42,40 +77,30 @@ export default function MPinPad({
   return (
     <View style={styles.container}>
       <View style={styles.top}>
-        <MText accessibilityRole="header" size="heading" weight="bold" center>
-          {title}
-        </MText>
-        <MText
-          color={entry.phase === 'rejected' ? 'danger' : 'muted'}
-          center
-          accessibilityLiveRegion="assertive"
-        >
-          {message ?? ' '}
-        </MText>
-        <Animated.View
-          accessible
-          accessibilityLabel={t('pinDigits', {
-            count: entry.digitCount,
-            total: PIN_SIZE
-          })}
-          style={[styles.digits, entry.shakeStyle]}
-        >
-          {DIGIT_ICONS.slice(0, PIN_SIZE).map((icon, index) => (
-            <View
-              key={icon}
-              style={[
-                styles.digit,
-                index < entry.digitCount && styles.filledDigit
-              ]}
-            >
-              {index < entry.digitCount && (
-                <Animated.View entering={ZoomIn.springify().damping(16)}>
-                  <MIcon name={icon} size={26} color={Colors.onBitcoin} />
-                </Animated.View>
-              )}
-            </View>
-          ))}
-        </Animated.View>
+        <MStep index={step} style={styles.step}>
+          <MText accessibilityRole="header" size="heading" weight="bold" center>
+            {title}
+          </MText>
+          <MText
+            color={entry.phase === 'rejected' ? 'danger' : 'muted'}
+            center
+            accessibilityLiveRegion="assertive"
+          >
+            {message ?? ' '}
+          </MText>
+          <Animated.View
+            accessible
+            accessibilityLabel={t('pinDigits', {
+              count: entry.digitCount,
+              total: PIN_SIZE
+            })}
+            style={[styles.digits, entry.shakeStyle]}
+          >
+            {DIGIT_ICONS.slice(0, PIN_SIZE).map((icon, index) => (
+              <Digit key={icon} icon={icon} filled={index < entry.digitCount} />
+            ))}
+          </Animated.View>
+        </MStep>
         {onForgot && (
           <MButton
             text={t('forgotPin')}
@@ -105,7 +130,9 @@ const styles = StyleSheet.create({
   },
   top: {
     flex: 1,
-    justifyContent: 'center',
+    justifyContent: 'center'
+  },
+  step: {
     gap: space.xs
   },
   digits: {
@@ -120,15 +147,19 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: Colors.border,
-    backgroundColor: Colors.raised,
+    backgroundColor: Colors.raised
+  },
+  // Over the border
+  fill: {
+    position: 'absolute',
+    inset: -1,
+    borderRadius: radius.md,
+    backgroundColor: Colors.bitcoin,
     alignItems: 'center',
     justifyContent: 'center'
   },
-  filledDigit: {
-    backgroundColor: Colors.bitcoin
-  },
   forgot: {
     alignSelf: 'center',
-    marginTop: space.sm
+    marginTop: space.md
   }
 })

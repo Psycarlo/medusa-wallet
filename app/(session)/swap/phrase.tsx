@@ -46,12 +46,17 @@ function Words() {
     router.back()
   }
 
+  function handleFailed(reason: 'wrong' | 'left') {
+    if (reason === 'wrong') haptics.error()
+    setStep(reason === 'wrong' ? 'wrong' : 'read')
+  }
+
   if (step === 'check')
     return (
       <SwapPhraseCheck
         words={words}
         onPassed={handleSaved}
-        onFailed={(reason) => setStep(reason === 'wrong' ? 'wrong' : 'read')}
+        onFailed={handleFailed}
       />
     )
 

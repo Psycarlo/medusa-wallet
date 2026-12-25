@@ -31,6 +31,10 @@ export default function SessionLayout() {
           options={{ animation: 'slide_from_bottom' }}
         />
         <Stack.Screen
+          name="wallet/new"
+          options={{ animation: 'slide_from_bottom' }}
+        />
+        <Stack.Screen
           name="swap/new"
           options={{ animation: 'slide_from_bottom' }}
         />

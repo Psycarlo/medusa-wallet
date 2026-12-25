@@ -10,6 +10,7 @@ import Animated, {
 
 import { Colors, radius, screenPadding, space } from '@/styles'
 
+import MAppear from './MAppear'
 import MIcon from './MIcon'
 import MText from './MText'
 
@@ -57,7 +58,12 @@ export default function MQRCode({
 
   if (value && !loading)
     return (
-      <View accessible accessibilityRole="image" accessibilityLabel={label}>
+      <MAppear
+        key={value}
+        accessible
+        accessibilityRole="image"
+        accessibilityLabel={label}
+      >
         <View style={styles.card}>
           <QRCode
             value={value}
@@ -73,7 +79,7 @@ export default function MQRCode({
             logoBackgroundColor={Colors.white}
           />
         </View>
-      </View>
+      </MAppear>
     )
 
   return (

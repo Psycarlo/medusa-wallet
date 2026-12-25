@@ -24,7 +24,6 @@ import {
 } from '@/machines/send'
 import type { PayTarget } from '@/types/payTarget'
 import { getErrorKey } from '@/utils/errors'
-import haptics from '@/utils/haptics'
 
 import type { SentPayment } from './PayFlow'
 import PayMessage from './PayMessage'
@@ -85,11 +84,6 @@ export default function PayResult({
     handleAnswer(serverState, checkedAt)
   }, [serverState, checkedAt])
 
-  useEffect(() => {
-    if (phase === 'paid') haptics.success()
-    if (phase === 'failed') haptics.error()
-  }, [phase])
-
   const address = target.type === 'lnurl' ? target.address : undefined
   const contact = findByAddress(address)
   const canSaveContact = phase === 'paid' && !!address && !contact
@@ -128,6 +122,7 @@ export default function PayResult({
         }
       >
         <MResult
+          fresh
           tone="danger"
           title={t('paymentFailed')}
           description={t('paymentFailedDescription')}
@@ -166,6 +161,7 @@ export default function PayResult({
       {pending ? (
         <MResult
           key="pending"
+          fresh
           tone="pending"
           title={t(isUnknown ? 'notConfirmed' : 'onItsWay')}
           description={t(
@@ -175,7 +171,7 @@ export default function PayResult({
           {amount}
         </MResult>
       ) : (
-        <MResult key="paid" tone="success" title={t('paymentSent')}>
+        <MResult key="paid" fresh tone="success" title={t('paymentSent')}>
           {amount}
         </MResult>
       )}
