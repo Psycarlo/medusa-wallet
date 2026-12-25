@@ -67,5 +67,5 @@ function pinEntryReducer(
   }
 }
 
-export type { PinEntryEvent, PinEntryPhase, PinEntryState }
+export type { PinEntryEvent, PinEntryState }
 export { initialPinEntryState, pinEntryReducer }

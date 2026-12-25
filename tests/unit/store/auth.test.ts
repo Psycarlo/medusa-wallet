@@ -1,38 +1,26 @@
 import { PIN_RETRIES } from '@/config/auth'
-import { migrateAuthState, useAuthStore } from '@/store/auth'
+import { mmkvStorage } from '@/storage/mmkv'
+import { useAuthStore } from '@/store/auth'
+import { getItem } from '@/tests/helpers/secureStore'
 
-const mockStorage = new Map<string, string>()
-
-jest.mock('@/storage/mmkv', () => ({
-  mmkvStorage: {
-    getItem: (name: string) => mockStorage.get(name) ?? null,
-    setItem: (name: string, value: string) => {
-      mockStorage.set(name, value)
-    },
-    removeItem: (name: string) => {
-      mockStorage.delete(name)
-    }
-  }
-}))
-
-jest.mock('@/storage/encrypted', () => ({
-  getItem: jest.fn(),
-  setItem: jest.fn()
-}))
-
+const KEY = 'medusa-auth'
 const initialState = useAuthStore.getState()
 
-function getPersisted() {
-  return JSON.parse(mockStorage.get('medusa-auth') ?? '{}') as {
-    version: number
-    state: Record<string, unknown>
-  }
+function readSaved() {
+  return JSON.parse(mmkvStorage.getItem(KEY) as string) as unknown
+}
+
+/** Opens the app with what another version saved */
+async function update(version: number, state: object) {
+  mmkvStorage.setItem(KEY, JSON.stringify({ version, state }))
+  await useAuthStore.persist.rehydrate()
+  return useAuthStore.getState()
 }
 
 describe('auth store', () => {
   beforeEach(() => {
     useAuthStore.setState(initialState, true)
-    mockStorage.clear()
+    mmkvStorage.removeItem(KEY)
   })
 
   describe('session', () => {
@@ -40,24 +28,11 @@ describe('auth store', () => {
       expect(useAuthStore.getState().status).toBe('onboarding')
     })
 
-    it('should sign in', () => {
-      useAuthStore
-        .getState()
-        .signIn({ accessToken: 'token', username: 'satoshi', email: 'a@b.c' })
-
-      expect(useAuthStore.getState()).toMatchObject({
-        status: 'signedIn',
-        accessToken: 'token',
-        username: 'satoshi',
-        email: 'a@b.c'
-      })
-    })
-
     it('should lock and unlock, giving the pin attempts back', () => {
       const { signIn, lock, unlock, decrementPinRetries } =
         useAuthStore.getState()
 
-      signIn({ accessToken: 'token' })
+      signIn('token')
       lock()
       expect(useAuthStore.getState().status).toBe('locked')
 
@@ -67,6 +42,7 @@ describe('auth store', () => {
       unlock()
       expect(useAuthStore.getState()).toMatchObject({
         status: 'signedIn',
+        accessToken: 'token',
         pinRetries: PIN_RETRIES
       })
     })
@@ -76,11 +52,11 @@ describe('auth store', () => {
       expect(useAuthStore.getState().status).toBe('onboarding')
     })
 
-    it('should remove the user data when signing out', () => {
+    it('should forget the token when signing out', () => {
       const { signIn, lock, decrementPinRetries, signOut } =
         useAuthStore.getState()
 
-      signIn({ accessToken: 'token', username: 'satoshi', email: 'a@b.c' })
+      signIn('token')
       lock()
       decrementPinRetries()
       signOut()
@@ -88,94 +64,77 @@ describe('auth store', () => {
       expect(useAuthStore.getState()).toMatchObject({
         status: 'signedOut',
         accessToken: '',
-        username: '',
-        email: '',
         pinRetries: PIN_RETRIES
       })
     })
   })
 
-  describe('persistence', () => {
-    it('should never persist the pin being created', () => {
-      useAuthStore.getState().setNewPin('1234')
+  describe('pin', () => {
+    it('should only be in the secure storage', async () => {
+      const { signIn, setPin, validatePin, removePin } = useAuthStore.getState()
+      setPin('4821')
+      signIn('token')
 
-      expect(useAuthStore.getState().newPin).toBe('1234')
-      expect(getPersisted().state).not.toHaveProperty('newPin')
-      expect(mockStorage.get('medusa-auth')).not.toContain('1234')
+      expect(getItem('1_medusa_pin')).toBe('4821')
+      expect(JSON.stringify(readSaved())).not.toContain('4821')
+
+      expect(validatePin('4821')).toBe(true)
+      expect(validatePin('1234')).toBe(false)
+
+      await removePin()
+      expect(validatePin('4821')).toBe(false)
+      expect(validatePin('')).toBe(false)
     })
+  })
 
-    it('should persist the session', () => {
-      useAuthStore.getState().signIn({ accessToken: 'token' })
+  describe('updates', () => {
+    it('should keep the session of v0', async () => {
+      const state = await update(0, {
+        firstTime: false,
+        loggedOut: false,
+        username: 'satoshi',
+        email: 'a@b.c',
+        password: '',
+        accessToken: 'token',
+        newPin: '1234',
+        pinRetries: 3,
+        authTriggered: true
+      })
 
-      expect(getPersisted()).toMatchObject({
-        version: 1,
-        state: { status: 'signedIn', accessToken: 'token' }
+      expect(state).toMatchObject({ status: 'locked', accessToken: 'token' })
+      // Nothing else stays: neither old flags nor personal data
+      expect(readSaved()).toEqual({
+        version: 2,
+        state: { status: 'locked', accessToken: 'token', pinRetries: 3 }
       })
     })
 
-    it('should restore a session stored by a previous version', async () => {
-      mockStorage.set(
-        'medusa-auth',
-        JSON.stringify({
-          version: 0,
-          state: {
-            firstTime: false,
-            loggedOut: false,
-            username: 'satoshi',
-            email: 'a@b.c',
-            password: '',
-            accessToken: 'token',
-            newPin: '1234',
-            pinRetries: 3,
-            authTriggered: true
-          }
-        })
-      )
-
-      await useAuthStore.persist.rehydrate()
-
-      const state = useAuthStore.getState()
-      expect(state).toMatchObject({
-        status: 'locked',
+    it('should keep the session of v1', async () => {
+      await update(1, {
+        status: 'signedIn',
         username: 'satoshi',
         email: 'a@b.c',
         accessToken: 'token',
-        pinRetries: 3,
-        newPin: ''
+        pinRetries: 5
       })
-      expect(state).not.toHaveProperty('firstTime')
-      expect(state).not.toHaveProperty('loggedOut')
-      expect(state).not.toHaveProperty('authTriggered')
-
-      // The migrated state replaces the legacy one in storage
-      expect(getPersisted()).toEqual({
-        version: 1,
-        state: {
-          status: 'locked',
-          username: 'satoshi',
-          email: 'a@b.c',
-          accessToken: 'token',
-          pinRetries: 3
-        }
+      expect(readSaved()).toEqual({
+        version: 2,
+        state: { status: 'signedIn', accessToken: 'token', pinRetries: 5 }
       })
     })
-  })
 
-  describe('migrateAuthState', () => {
-    it('should fall back to defaults for missing values', () => {
-      expect(migrateAuthState(undefined, 0)).toEqual({
+    it('should send who signed out to sign in, not to the intro', async () => {
+      const state = await update(0, { firstTime: false, loggedOut: true })
+      expect(state.status).toBe('signedOut')
+    })
+
+    it('should start again with something it does not understand', async () => {
+      const state = await update(1, {})
+      expect(state).toMatchObject({
         status: 'onboarding',
-        username: '',
-        email: '',
         accessToken: '',
         pinRetries: PIN_RETRIES
       })
-    })
-
-    it('should send signed out users to sign in, not to the intro', () => {
-      expect(
-        migrateAuthState({ firstTime: false, loggedOut: true }, 0).status
-      ).toBe('signedOut')
     })
   })
 })

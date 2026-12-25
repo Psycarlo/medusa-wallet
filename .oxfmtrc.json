@@ -1,0 +1,27 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "semi": false,
+  "singleQuote": true,
+  "trailingComma": "none",
+  "printWidth": 80,
+  "endOfLine": "lf",
+  "sortPackageJson": false,
+  "sortImports": {
+    "groups": [
+      "side_effect",
+      ["builtin", "external"],
+      ["internal", "subpath"],
+      ["parent", "sibling", "index"],
+      "unknown"
+    ],
+    "internalPattern": ["@/"]
+  },
+  "ignorePatterns": [
+    ".expo",
+    "ios",
+    "android",
+    "dist",
+    "pnpm-lock.yaml",
+    "config/splash.json"
+  ]
+}

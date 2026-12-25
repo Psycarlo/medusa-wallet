@@ -1,12 +1,17 @@
 import { useQuery } from '@tanstack/react-query'
 
 import lnbits from '@/api/lnbits'
+import { isSignedIn } from '@/machines/session'
+import { useAuthStore } from '@/store/auth'
 
-function useUser(accessToken: string) {
+/** Account and wallets, with their balances */
+function useUser() {
+  const signedIn = useAuthStore((state) => isSignedIn(state.status))
+
   return useQuery({
-    queryKey: ['user', accessToken],
-    queryFn: () => lnbits.getUser(accessToken),
-    enabled: !!accessToken
+    queryKey: ['user'],
+    queryFn: () => lnbits.getUser(),
+    enabled: signedIn
   })
 }
 

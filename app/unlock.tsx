@@ -1,91 +1,50 @@
-import * as LocalAuthentication from 'expo-local-authentication'
-import { useRouter } from 'expo-router'
-import { useEffect } from 'react'
-import { BackHandler } from 'react-native'
-import Animated from 'react-native-reanimated'
+import { useRef } from 'react'
+import { StyleSheet, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import type { Keys } from '@/components/MNumPad'
-import MNumPad from '@/components/MNumPad'
-import MPinInput from '@/components/MPinInput'
-import MText from '@/components/MText'
-import usePinEntry from '@/hooks/usePinEntry'
-import useVerifyPin, { formatAttemptsRemaining } from '@/hooks/useVerifyPin'
-import MMainLayout from '@/layouts/MMainLayout'
-import MVStack from '@/layouts/MVStack'
-import { t } from '@/locales'
-import { isBiometricEnabled } from '@/machines/appLock'
+import type { MSheetRef } from '@/components/MBottomSheet'
+import MConfirmSheet from '@/components/MConfirmSheet'
+import MPinCheck from '@/components/MPinCheck'
+import useAppActive from '@/hooks/useAppActive'
+import useT from '@/hooks/useT'
 import { useAuthStore } from '@/store/auth'
-import { useSettingsStore } from '@/store/settings'
+import { useSplashStore } from '@/store/splash'
+import { Colors } from '@/styles'
+import { endSession } from '@/utils/session'
 
+/** Order: splash, this screen, then the prompt of the system on top of it */
 export default function Unlock() {
-  const router = useRouter()
-  const unlockSession = useAuthStore((state) => state.unlock)
-  const biometricEnabled = useSettingsStore((state) =>
-    isBiometricEnabled(state.appLock)
-  )
-  const { verifyPin, pinRetries } = useVerifyPin()
-
-  function unlock() {
-    unlockSession()
-    router.replace('/')
-  }
-
-  const pinEntry = usePinEntry(async (pin) => {
-    const result = await verifyPin(pin)
-    if (result === 'lockedOut') return
-    if (result === 'invalid') return false
-
-    unlock()
-    return true
-  })
-
-  // The app is locked: don't let the back button skip authentication
-  useEffect(() => {
-    const subscription = BackHandler.addEventListener(
-      'hardwareBackPress',
-      () => true
-    )
-    return () => subscription.remove()
-  }, [])
-
-  function handleOnKeyPress(key: Keys) {
-    if (key === 'BIOMETRIC') handleBiometric()
-    else pinEntry.handleKey(key)
-  }
-
-  async function handleBiometric() {
-    const { success } = await LocalAuthentication.authenticateAsync({
-      disableDeviceFallback: true
-    })
-    if (success) unlock()
-  }
+  const t = useT()
+  const { top, bottom } = useSafeAreaInsets()
+  const active = useAppActive()
+  const splashGone = useSplashStore((state) => state.gone)
+  const unlock = useAuthStore((state) => state.unlock)
+  const forgotRef = useRef<MSheetRef>(null)
 
   return (
-    <MMainLayout withPaddingTop withPaddingBottom>
-      <MVStack
-        style={{
-          paddingHorizontal: 32,
-          paddingVertical: 64,
-          height: '100%',
-          justifyContent: 'space-between'
+    <View style={[styles.screen, { paddingTop: top, paddingBottom: bottom }]}>
+      <MPinCheck
+        onAccepted={unlock}
+        asksBiometric={splashGone && active}
+        onForgot={() => forgotRef.current?.present()}
+      />
+      <MConfirmSheet
+        ref={forgotRef}
+        title={t('forgotPin')}
+        description={t('forgotPinDescription')}
+        confirm={t('signOut')}
+        onConfirm={() => {
+          forgotRef.current?.dismiss()
+          endSession()
         }}
-      >
-        <MVStack gap="xl">
-          <MText weight="bold" size="4xl" center>
-            {t('enterYourPin')}
-          </MText>
-          <MText color="muted" center>
-            {pinEntry.rejections > 0 ? formatAttemptsRemaining(pinRetries) : ''}
-          </MText>
-          <Animated.View style={pinEntry.shakeStyle}>
-            <MPinInput filledCharacter={pinEntry.digitCount} />
-          </Animated.View>
-        </MVStack>
-        <MNumPad
-          type={biometricEnabled ? 'auth' : 'pin'}
-          onKeyPress={handleOnKeyPress}
-        />
-      </MVStack>
-    </MMainLayout>
+      />
+    </View>
   )
 }
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: Colors.dark
+  }
+})

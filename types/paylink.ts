@@ -1,8 +1,5 @@
 export type Paylink = {
-  id: string
   username: string
-  commentChars: number
-  lnurl: string
-  min: number
-  max: number
+  /** Not sent by every version of the server */
+  lnurl: string | null
 }

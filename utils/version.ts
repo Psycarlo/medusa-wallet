@@ -1,14 +1,13 @@
-function gt(a: string, b: string) {
-  const pa = a.split('.').map(Number)
-  const pb = b.split('.').map(Number)
+/** `1.10.0` is greater than `1.9.0` */
+function isGreaterVersion(a: string, b: string) {
+  const partsA = a.split('.').map(Number)
+  const partsB = b.split('.').map(Number)
 
-  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
-    const na = pa[i] || 0
-    const nb = pb[i] || 0
-    if (na > nb) return true
-    if (na < nb) return false
+  for (let i = 0; i < Math.max(partsA.length, partsB.length); i++) {
+    const difference = (partsA[i] || 0) - (partsB[i] || 0)
+    if (difference !== 0) return difference > 0
   }
   return false
 }
 
-export default { gt }
+export { isGreaterVersion }

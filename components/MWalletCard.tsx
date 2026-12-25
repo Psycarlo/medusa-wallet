@@ -1,108 +1,111 @@
-import { Image } from 'expo-image'
 import { LinearGradient } from 'expo-linear-gradient'
-import { StyleSheet, TouchableHighlight } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
-import { WALLET_CARD_COLORS, type WalletCardColor } from '@/config/colors'
-import type { SupportedFiatCurrencies } from '@/config/fiat'
-import useFormatBitcoinUnit from '@/hooks/useFormatBitcoinUnit'
-import MHStack from '@/layouts/MHStack'
-import MVStack from '@/layouts/MVStack'
-import { t } from '@/locales'
-import fiatUtils from '@/utils/fiat'
+import type { WalletColor } from '@/config/colors'
+import useAmounts from '@/hooks/useAmounts'
+import { useSettingsStore } from '@/store/settings'
+import { Colors, radius, space } from '@/styles'
+import type { Wallet } from '@/types/wallet'
 
+import MAmount from './MAmount'
+import MFiat from './MFiat'
+import MIcon from './MIcon'
+import MPressable from './MPressable'
 import MText from './MText'
-import MTimeAgoText from './MTimeAgoText'
 
 type MWalletCardProps = {
-  name: string
-  sats: number
-  fiat: SupportedFiatCurrencies
-  fiatAmount: string | number
-  latestTransaction: number
-  color: WalletCardColor | undefined
+  wallet: Wallet
+  color: WalletColor
   onPress: () => void
 }
 
+const CARD_WIDTH = 248
+const CARD_HEIGHT = 148
+
 export default function MWalletCard({
-  name,
-  sats,
-  fiat,
-  fiatAmount,
-  latestTransaction,
+  wallet,
   color,
   onPress
 }: MWalletCardProps) {
-  const { getFormattedBitcoinUnitAmount, getFormattedBitcoinUnitLabel } =
-    useFormatBitcoinUnit()
+  const amounts = useAmounts()
+  const hideAmounts = useSettingsStore((state) => state.hideAmounts)
+
+  // White is hard to read on the brand orange, black on the other colors
+  const isOrange = color.l === Colors.bitcoin
+  const textColor = isOrange ? 'onBitcoin' : 'white'
 
   return (
-    <TouchableHighlight style={styles.cardBase} onPress={onPress}>
-      <MVStack gap="md" style={styles.stackBase}>
-        <LinearGradient
-          colors={
-            color
-              ? [color.l, color.r]
-              : [WALLET_CARD_COLORS[0].l, WALLET_CARD_COLORS[0].r]
-          }
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }}
-          style={styles.backgroundBase}
-        />
-        <MVStack gap="xs">
-          <MText numberOfLines={1}>{name}</MText>
-          <MHStack
-            gap="xs"
-            style={{ justifyContent: 'flex-start', alignItems: 'baseline' }}
-          >
-            <MText size="2xl" weight="bold">
-              {getFormattedBitcoinUnitAmount(sats)}
-            </MText>
-            <MText size="lg" weight="bold">
-              {getFormattedBitcoinUnitLabel()}
-            </MText>
-          </MHStack>
-          <MText>
-            {fiatUtils.getSymbol(fiat)}
-            {fiatAmount}
-          </MText>
-        </MVStack>
-        <MVStack gap="none">
-          <MText size="sm" weight="medium">
-            {t('latestTransaction')}
-          </MText>
-          <MTimeAgoText timestamp={latestTransaction} />
-        </MVStack>
-        <Image
-          source={require('@/assets/images/medusa-logo.png')}
-          style={{
-            width: 80,
-            height: 80,
-            position: 'absolute',
-            bottom: 6,
-            right: 3,
-            tintColor: 'white',
-            opacity: 0.2
-          }}
-        />
-      </MVStack>
-    </TouchableHighlight>
+    <MPressable
+      accessibilityLabel={
+        hideAmounts
+          ? wallet.name
+          : `${wallet.name}, ${amounts.withUnit(wallet.balance)}`
+      }
+      onPress={onPress}
+    >
+      <LinearGradient
+        colors={[color.l, color.r]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 0 }}
+        style={styles.card}
+      >
+        {!isOrange && (
+          // Keeps the texts readable where the gradient is bright
+          <LinearGradient
+            colors={['rgba(0, 0, 0, 0.32)', 'rgba(0, 0, 0, 0)']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={StyleSheet.absoluteFill}
+          />
+        )}
+        <View style={styles.jellyfish}>
+          <MIcon
+            name="jellyfish"
+            size={136}
+            color={
+              isOrange ? 'rgba(10, 10, 10, 0.1)' : 'rgba(255, 255, 255, 0.12)'
+            }
+          />
+        </View>
+        <MText color={textColor} weight="medium" numberOfLines={1}>
+          {wallet.name}
+        </MText>
+        <View>
+          <MAmount
+            sats={wallet.balance}
+            size="heading"
+            weight="bold"
+            color={textColor}
+            unitColor={textColor}
+            hideable
+          />
+          <MFiat
+            sats={wallet.balance}
+            color={textColor}
+            weight="medium"
+            hideable
+          />
+        </View>
+      </LinearGradient>
+    </MPressable>
   )
 }
 
 const styles = StyleSheet.create({
-  cardBase: {
-    borderRadius: 8,
-    overflow: 'hidden',
-    width: 240
+  card: {
+    width: CARD_WIDTH,
+    height: CARD_HEIGHT,
+    borderRadius: radius.md,
+    padding: space.md,
+    justifyContent: 'space-between',
+    overflow: 'hidden'
   },
-  stackBase: {
-    padding: 12
-  },
-  backgroundBase: {
+  jellyfish: {
     position: 'absolute',
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0
+    right: -28,
+    bottom: -30,
+    transform: [{ rotate: '-14deg' }]
   }
 })
+
+export { CARD_HEIGHT, CARD_WIDTH }

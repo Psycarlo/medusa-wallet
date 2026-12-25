@@ -1,95 +1,160 @@
 import { BottomSheetTextInput } from '@gorhom/bottom-sheet'
-import { type ForwardedRef, forwardRef, useMemo, useState } from 'react'
-import {
-  type StyleProp,
-  StyleSheet,
-  TextInput,
-  type TextInputInstance,
-  type TextStyle,
-  TouchableOpacity,
-  View
-} from 'react-native'
+import { useState } from 'react'
+import { StyleSheet, TextInput, View } from 'react-native'
 
-import { Colors, Typography } from '@/styles'
+import type { IconName } from '@/config/icons'
+import useT from '@/hooks/useT'
+import { Colors, radius, space, touchSize, Typography } from '@/styles'
 
-import Eye from './icons/Eye'
-import EyeOff from './icons/EyeOff'
+import MIcon from './MIcon'
+import MIconButton from './MIconButton'
+import MText from './MText'
 
-type MTextInputProps = React.ComponentPropsWithoutRef<typeof TextInput> & {
+type MTextInputProps = Omit<
+  React.ComponentPropsWithRef<typeof TextInput>,
+  'style'
+> & {
+  label?: string
+  /** Under the input, e.g. what is wrong with it */
+  hint?: string
+  invalid?: boolean
+  icon?: IconName
   /** Lets the parent bottom sheet move above the keyboard */
   inBottomSheet?: boolean
+  /** Shows a button that empties it */
+  clear?: { label: string; onPress: () => void }
 }
 
-function MTextInput(
-  {
-    style,
-    secureTextEntry,
-    maxLength,
-    inBottomSheet = false,
-    ...props
-  }: MTextInputProps,
-  ref: ForwardedRef<TextInputInstance>
-) {
-  const [isSecure, setIsSecure] = useState(!!secureTextEntry)
-
-  const textInputStyle = useMemo<StyleProp<TextStyle>>(() => {
-    return StyleSheet.compose(
-      {
-        ...styles.textInputBase
-      },
-      style
-    )
-  }, [style])
+export default function MTextInput({
+  label,
+  hint,
+  invalid = false,
+  icon,
+  inBottomSheet = false,
+  clear,
+  secureTextEntry = false,
+  multiline = false,
+  onFocus,
+  onBlur,
+  ...props
+}: MTextInputProps) {
+  const t = useT()
+  const [isHidden, setIsHidden] = useState(secureTextEntry)
+  const [isFocused, setIsFocused] = useState(false)
 
   const Input = (
     inBottomSheet ? BottomSheetTextInput : TextInput
   ) as typeof TextInput
 
   return (
-    <View style={styles.containerBase}>
-      <Input
-        ref={ref}
-        secureTextEntry={isSecure}
-        maxLength={maxLength}
-        placeholderTextColor={Colors.grayDark}
-        style={[textInputStyle, { paddingRight: secureTextEntry ? 38 : 16 }]}
-        {...props}
-      />
-      {secureTextEntry && (
-        <TouchableOpacity
-          style={styles.iconContainerBase}
-          onPress={() => setIsSecure((prev) => !prev)}
+    <View style={styles.field}>
+      {label && (
+        <MText size="caption" color="muted" weight="medium" style={styles.text}>
+          {label}
+        </MText>
+      )}
+      <View
+        style={[
+          styles.box,
+          multiline && styles.multilineBox,
+          isFocused && styles.focused,
+          invalid && styles.invalid
+        ]}
+      >
+        {icon && <MIcon name={icon} size={18} color={Colors.muted} />}
+        <Input
+          accessibilityLabel={label}
+          placeholderTextColor={Colors.muted}
+          selectionColor={Colors.bitcoin}
+          cursorColor={Colors.bitcoin}
+          maxFontSizeMultiplier={1.4}
+          secureTextEntry={isHidden}
+          multiline={multiline}
+          style={[styles.input, multiline && styles.multiline]}
+          onFocus={(event) => {
+            setIsFocused(true)
+            onFocus?.(event)
+          }}
+          onBlur={(event) => {
+            setIsFocused(false)
+            onBlur?.(event)
+          }}
+          {...props}
+        />
+        {secureTextEntry && (
+          <MIconButton
+            inline
+            icon={isHidden ? 'eye' : 'eyeOff'}
+            label={isHidden ? t('showPassword') : t('hidePassword')}
+            size={20}
+            color={Colors.muted}
+            onPress={() => setIsHidden(!isHidden)}
+          />
+        )}
+        {clear && !!props.value && (
+          <MIconButton
+            inline
+            icon="close"
+            label={clear.label}
+            size={18}
+            color={Colors.muted}
+            onPress={clear.onPress}
+          />
+        )}
+      </View>
+      {!!hint && (
+        <MText
+          size="caption"
+          color={invalid ? 'danger' : 'muted'}
+          style={styles.text}
+          accessibilityLiveRegion="polite"
         >
-          {isSecure ? <Eye /> : <EyeOff />}
-        </TouchableOpacity>
+          {hint}
+        </MText>
       )}
     </View>
   )
 }
 
 const styles = StyleSheet.create({
-  containerBase: {
-    position: 'relative'
+  field: {
+    gap: space.xs
   },
-  textInputBase: {
-    fontFamily: Typography.sansSerifRegular,
-    borderRadius: 8,
-    height: 48,
-    width: '100%',
-    backgroundColor: Colors.grayDarker,
-    color: Colors.white,
-    fontSize: 14,
-    paddingLeft: 16
+  text: {
+    paddingHorizontal: space.xxs
   },
-  iconContainerBase: {
-    width: 48,
-    position: 'absolute',
-    right: 0,
-    top: 0,
-    bottom: 0,
-    justifyContent: 'center',
-    alignItems: 'center'
+  box: {
+    minHeight: 54,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    paddingHorizontal: space.md,
+    borderRadius: radius.sm + space.xxs,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    backgroundColor: Colors.raised
+  },
+  multilineBox: {
+    alignItems: 'flex-start'
+  },
+  focused: {
+    borderColor: Colors.bitcoin
+  },
+  invalid: {
+    borderColor: Colors.danger
+  },
+  input: {
+    flex: 1,
+    minHeight: touchSize,
+    // Android has some by itself
+    padding: 0,
+    fontFamily: Typography.regular,
+    fontSize: Typography.textSizes.body.fontSize,
+    color: Colors.white
+  },
+  multiline: {
+    minHeight: 96,
+    paddingVertical: space.sm,
+    textAlignVertical: 'top'
   }
 })
-
-export default forwardRef(MTextInput)

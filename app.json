@@ -2,10 +2,10 @@
   "expo": {
     "name": "Medusa Wallet",
     "slug": "medusa-wallet",
-    "version": "0.3.0",
+    "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "medusa",
+    "scheme": ["medusa", "lightning", "lnurlp"],
     "userInterfaceStyle": "dark",
     "ios": {
       "supportsTablet": true,
@@ -17,6 +17,7 @@
         "backgroundColor": "#0A0A0A"
       },
       "package": "bz.medusa.wallet",
+      "allowBackup": false,
       "permissions": ["android.permission.CAMERA"],
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO",
@@ -24,14 +25,11 @@
         "android.permission.WRITE_EXTERNAL_STORAGE",
         "android.permission.SYSTEM_ALERT_WINDOW"
       ],
-      "versionCode": 3
-    },
-    "web": {
-      "bundler": "metro",
-      "output": "static",
-      "favicon": "./assets/images/favicon.png"
+      "versionCode": 4
     },
     "plugins": [
+      "./plugins/withPrivateRecents",
+      "./plugins/withScreenTransitions",
       "expo-router",
       [
         "expo-camera",
@@ -56,9 +54,8 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/splash-icon.png",
+          "image": "./assets/images/splash-blank.png",
           "imageWidth": 200,
-          "resizeMode": "contain",
           "backgroundColor": "#0A0A0A"
         }
       ],
@@ -72,7 +69,8 @@
       ]
     ],
     "experiments": {
-      "typedRoutes": true
+      "typedRoutes": true,
+      "reactCompiler": true
     },
     "extra": {
       "router": {

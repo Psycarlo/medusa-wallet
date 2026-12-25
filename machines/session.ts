@@ -69,7 +69,6 @@ export type { LegacySessionFlags, SessionEvent, SessionStatus }
 export {
   isSignedIn,
   migrateLegacySession,
-  SESSION_TRANSITIONS,
   sessionTransition,
   shouldLockAfterBackground
 }

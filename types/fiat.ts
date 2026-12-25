@@ -1,3 +1,4 @@
 import type { SupportedFiatCurrencies } from '@/config/fiat'
 
-export type FiatSnapshot = Record<SupportedFiatCurrencies, number>
+/** Price of one bitcoin in each currency */
+export type FiatPrices = Partial<Record<SupportedFiatCurrencies, number>>

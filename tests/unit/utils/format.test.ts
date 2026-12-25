@@ -1,61 +1,63 @@
-import {
-  formatAddress,
-  formatDate,
-  formatNumber,
-  formatTime,
-  formatTimer
-} from '@/utils/format'
+import { createFormatter, formatTimer, shorten } from '@/utils/format'
+
+const en = createFormatter('en')
+const pt = createFormatter('pt')
+
+/** Spaces between the hour and AM, or thousands, are not always the same one */
+function normalize(text: string) {
+  return text.replaceAll(/[\u00a0\u202f]/g, ' ')
+}
 
 describe('format utils', () => {
-  describe('formatAddress', () => {
-    it('should return an address with 16 or less characters', () => {
-      expect(formatAddress('hi@medusa.bz')).toBe('hi@medusa.bz')
+  describe('createFormatter', () => {
+    it('should follow the language of the app', () => {
+      expect(en.number(1_234_567)).toBe('1,234,567')
+      expect(en.number(0.795, 2)).toBe('0.80')
+      expect(normalize(pt.number(1_234_567))).toBe('1 234 567')
+      expect(pt.number(0.795, 2)).toBe('0,80')
     })
 
-    it('should return first and last eight characters of the address', () => {
-      expect(formatAddress('1111111111111111111114oLvT2')).toBe(
-        '11111111...114oLvT2'
-      )
+    it('should not show more sats than there are', () => {
+      expect(en.sats(1999.999)).toBe('1,999')
+      expect(en.btc(100_000.9)).toBe('0.001')
+    })
+
+    it('should only show the decimals that matter', () => {
+      expect(en.btc(1)).toBe('0.00000001')
+      expect(en.btc(100_000_000)).toBe('1')
+      expect(en.btc(0)).toBe('0')
+      expect(en.percentage(4.1)).toBe('+4.1%')
+      expect(en.percentage(-50)).toBe('-50%')
+      expect(en.percentage(0)).toBe('0%')
+    })
+
+    it('should write dates in each language', () => {
+      const date = 1_231_006_505_000
+      expect(en.date(date)).toBe('Jan 3, 2009')
+      expect(normalize(en.time(date))).toBe('6:15 PM')
+      expect(normalize(en.dateTime(date))).toBe('Jan 3, 2009, 6:15 PM')
+      expect(pt.date(date)).toContain('2009')
+      expect(pt.time(date)).toBe('18:15')
     })
   })
 
-  describe('formatNumber', () => {
-    it('should return the correct localized number with no decimals', () => {
-      expect(formatNumber(3000)).toBe('3,000')
-      expect(formatNumber(1000000)).toBe('1,000,000')
+  describe('shorten', () => {
+    it('should keep the start and the end', () => {
+      expect(shorten('1111111111111111111114oLvT2')).toBe('11111111...114oLvT2')
+      expect(shorten('0123456789', 2)).toBe('01...89')
     })
 
-    it('should return the correct localized number with decimals', () => {
-      expect(formatNumber(0.795, 2)).toBe('0.80')
+    it('should not make a text longer', () => {
+      expect(shorten('hi@medusa.bz')).toBe('hi@medusa.bz')
+      expect(shorten('0123456', 2)).toBe('0123456')
     })
   })
 
-  describe('formatTime', () => {
-    it('should return the correct formatted time', () => {
-      expect(formatTime(new Date(1231006505000))).toBe('6:15pm')
-    })
-  })
-
-  describe('formatDate', () => {
-    it('should return the correct formatted date', () => {
-      expect(formatDate(new Date(1231006505000))).toBe('Jan 3, 2009')
-    })
-
-    it('should work with string date', () => {
-      expect(formatDate('2024-03-28T11:51:36.000Z')).toBe('Mar 28, 2024')
-    })
-
-    it('should work with number date', () => {
-      expect(formatDate(1711639918000)).toBe('Mar 28, 2024')
-    })
-  })
-
-  describe('formatTimer', () => {
-    it('should return the correct formatted timer', () => {
-      expect(formatTimer(1)).toBe('00:00:01')
-      expect(formatTimer(61)).toBe('00:01:01')
-      expect(formatTimer(3601)).toBe('01:00:01')
-      expect(formatTimer(6 * 60 * 60)).toBe('06:00:00')
-    })
+  it('should format timers', () => {
+    expect(formatTimer(0)).toBe('0:00')
+    expect(formatTimer(65)).toBe('1:05')
+    expect(formatTimer(3725)).toBe('1:02:05')
+    expect(formatTimer(24 * 3600 - 1)).toBe('23:59:59')
+    expect(formatTimer(49 * 3600)).toBe('2d 1h')
   })
 })

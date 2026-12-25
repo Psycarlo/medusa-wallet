@@ -1,18 +1,5 @@
 import { z } from 'zod'
 
-export const ValidationErrorSchema = z.object({
-  detail: z.union([
-    z.array(
-      z.object({
-        loc: z.array(z.union([z.string(), z.number().int()])),
-        msg: z.string(),
-        type: z.string()
-      })
-    ),
-    z.string()
-  ])
-})
-
 export const AuthSchema = z.object({
   access_token: z.jwt()
 })
@@ -23,171 +10,81 @@ export const WalletSchema = z.object({
   adminkey: z.string(),
   inkey: z.string(),
   balance_msat: z.number(),
-  user: z.string(),
-  currency: z.string().optional().nullable(),
-  deleted: z.boolean(),
   created_at: z.string(),
-  updated_at: z.string()
-})
-
-export const ExtraSchema = z.object({
-  email_verified: z.boolean().optional().nullable(),
-  first_name: z.string().optional().nullable(),
-  last_name: z.string().optional().nullable(),
-  display_name: z.string().optional().nullable(),
-  picture: z.string().optional().nullable(),
-  provider: z.string().optional().nullable()
+  extra: z.object({ color: z.string().nullish() }).nullish()
 })
 
 export const UserSchema = z.object({
   id: z.string(),
-  email: z.string().optional().nullable(),
-  username: z.string(),
-  extensions: z.array(z.string()).default([]),
-  wallets: z.array(WalletSchema).default([]),
-  admin: z.boolean().default(false),
-  super_user: z.boolean().default(false),
-  has_password: z.boolean().default(false),
-  extra: ExtraSchema.optional().nullable()
+  email: z.string().nullish(),
+  username: z.string().nullish(),
+  wallets: z.array(WalletSchema).default([])
+})
+
+const SuccessActionSchema = z.object({
+  message: z.string().nullish(),
+  description: z.string().nullish(),
+  url: z.string().nullish()
 })
 
 export const PaymentSchema = z.object({
   status: z.string(),
-  checking_id: z.string(),
+  /** Millisats, negative for outgoing payments */
   amount: z.number(),
+  /** Millisats */
   fee: z.number(),
   memo: z.string().nullish(),
   time: z.string(),
   bolt11: z.string(),
-  preimage: z.string().optional().nullable(),
   payment_hash: z.string(),
-  expiry: z.string().optional().nullable(),
-  object: z.record(z.string(), z.any()).default({}),
   wallet_id: z.string(),
-  webhook: z.string().optional().nullable(),
-  webhook_status: z.union([z.string(), z.number()]).nullish()
+  preimage: z.string().nullish(),
+  /** Extensions write what they want in here */
+  extra: z
+    .object({
+      comment: z.string().nullish(),
+      success_action: SuccessActionSchema.nullish().catch(null)
+    })
+    .nullish()
+    .catch(null)
+})
+
+export const PaymentsPageSchema = z.object({
+  data: z.array(PaymentSchema)
+})
+
+export const PaymentStatusSchema = z.object({
+  paid: z.boolean(),
+  status: z.string().nullish(),
+  details: PaymentSchema.nullish()
+})
+
+export const FeeReserveSchema = z.object({
+  /** Millisats */
+  fee_reserve: z.number()
 })
 
 export const RateSchema = z.object({
-  rate: z.number()
+  /** Sats per unit of fiat */
+  rate: z.number().positive()
 })
 
-export const InvoiceSchema = z.object({
-  payment_hash: z.string(),
-  bolt11: z.string(),
-  checking_id: z.string(),
-  memo: z.string().optional().nullable(),
-  amount: z.number()
+export const HealthSchema = z.object({
+  server_time: z.number()
 })
 
-export const WebsocketSchema = z.object({
-  pending: z.boolean().optional(),
-  paid: z.boolean().optional()
-})
-
-export const InkeyWebsocketSchema = z.object({
-  payment: z
-    .object({
-      amount: z.number().optional(),
-      status: z.string().optional()
-    })
-    .optional()
-})
-
-export const PayInvoiceSchema = z.object({
-  checking_id: z.string(),
-  payment_hash: z.string()
-})
-
-export const LnurlPayCallbackSchema = z.object({
-  pr: z.string().optional(),
-  status: z.string().optional(),
-  reason: z.string().optional()
-})
-
-export const LnurlSchema = z.object({
-  lnurl: z.string()
-})
-
-export const PaylinkSchema = z.array(
-  z.object({
-    id: z.string(),
-    wallet: z.string(),
-    description: z.string(),
-    min: z.number(),
-    max: z.number(),
-    username: z.string().nullish(),
-    comment_chars: z.number(),
-    lnurl: z.string()
-  })
-)
-
-export const BoltzConfigurationSchema = z.object({
-  'BTC/BTC': z.object({
-    hash: z.string(),
-    rate: z.number(),
-    limits: z.object({
-      maximal: z.number(),
-      minimal: z.number(),
-      maximalZeroConf: z.object({
-        baseAsset: z.number(),
-        quoteAsset: z.number()
-      })
-    }),
-    fees: z.object({
-      percentageSwapIn: z.number(),
-      percentage: z.number(),
-      minerFees: z.object({
-        baseAsset: z.object({
-          normal: z.number(),
-          reverse: z.object({
-            claim: z.number(),
-            lockup: z.number()
-          })
-        }),
-        quoteAsset: z.object({
-          normal: z.number(),
-          reverse: z.object({
-            claim: z.number(),
-            lockup: z.number()
-          })
-        })
-      })
-    })
+/** Messages of `/api/v1/ws/{inkey}` */
+export const WalletMessageSchema = z.object({
+  payment: z.object({
+    payment_hash: z.string(),
+    /** Millisats, negative for outgoing payments */
+    amount: z.number(),
+    status: z.string()
   })
 })
 
-export const SwapSchema = z.object({
+export const PaylinkSchema = z.object({
   id: z.string(),
-  wallet: z.string(),
-  asset: z.string(),
-  amount: z.number(),
-  direction: z.string(),
-  feerate: z.boolean(),
-  feerate_value: z.number().nullable(),
-  payment_hash: z.string().optional(),
-  time: z.string(),
-  status: z.string(),
-  refund_privkey: z.string().optional(),
-  refund_address: z.string().optional(),
-  boltz_id: z.string(),
-  expected_amount: z.number().optional(),
-  timeout_block_height: z.number(),
-  address: z.string().optional(),
-  bip21: z.string().optional(),
-  redeem_script: z.string(),
-  blinding_key: z.string().nullable(),
-  lockup_address: z.string().optional()
-})
-
-export const AutoSwapSchema = z.object({
-  id: z.string(),
-  wallet: z.string(),
-  asset: z.string(),
-  amount: z.number(),
-  feerate_limit: z.number().nullable(),
-  balance: z.number().nullable(),
-  onchain_address: z.string(),
-  time: z.string(),
-  count: z.number()
+  username: z.string().nullish(),
+  lnurl: z.string().nullish()
 })

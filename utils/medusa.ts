@@ -3,25 +3,16 @@ import { HISTORICAL_PRICES_INTERVAL, MEDUSA_URL } from '@/config/medusa'
 
 import { getHost, normalizeBaseUrl } from './url'
 
-type HistoricalPriceEntry = {
-  id: string
-  timestamp: number
-}
-
-function getHistoricalPricesMap(entries: HistoricalPriceEntry[]) {
-  const result: Record<number, string[]> = {}
-
-  for (const entry of entries) {
-    const existingKey = Object.keys(result).find(
-      (key) =>
-        Math.abs(Number(key) - entry.timestamp) <= HISTORICAL_PRICES_INTERVAL
-    )
-
-    if (existingKey) result[Number(existingKey)].push(entry.id)
-    else result[entry.timestamp] = [entry.id]
-  }
-
-  return result
+/**
+ * Time in seconds to ask the price of something that happened at `timestamp`
+ * (milliseconds). Payments close to each other get the same one.
+ */
+function getPriceTimestamp(timestamp: number) {
+  const seconds = timestamp / 1000
+  return (
+    Math.floor(seconds / HISTORICAL_PRICES_INTERVAL) *
+    HISTORICAL_PRICES_INTERVAL
+  )
 }
 
 /**
@@ -37,4 +28,4 @@ function getPaylinkAddress(username: string, lnbitsUrl: string) {
   return `${username}@${domain}`
 }
 
-export { getHistoricalPricesMap, getPaylinkAddress }
+export { getPaylinkAddress, getPriceTimestamp }

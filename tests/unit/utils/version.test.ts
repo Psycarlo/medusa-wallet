@@ -1,14 +1,17 @@
-import version from '@/utils/version'
+import { isGreaterVersion } from '@/utils/version'
 
-describe('version utils', () => {
-  describe('gt', () => {
-    it('should return correct boolean', () => {
-      expect(version.gt('2.1.0', '1.0.0')).toBeTruthy()
-      expect(version.gt('1.0.0', '1.0.0')).toBeFalsy()
-      expect(version.gt('1.0.0', '2.1.2')).toBeFalsy()
-      expect(version.gt('0.2.0', '0.1.0')).toBeTruthy()
-      expect(version.gt('1.0.1', '0.2.0')).toBeTruthy()
-      expect(version.gt('1.0.2', '0.2.1')).toBeTruthy()
-    })
+describe('isGreaterVersion', () => {
+  it.each([
+    ['2.1.0', '1.0.0', true],
+    ['1.0.0', '1.0.0', false],
+    ['1.0.0', '2.1.2', false],
+    ['1.0.1', '0.2.0', true],
+    ['1.0.2', '1.2.1', false],
+    // As text it would be the other way around
+    ['1.10.0', '1.9.0', true],
+    ['1.0', '1.0.0', false],
+    ['1.0.0.1', '1.0.0', true]
+  ])('%s > %s is %s', (a, b, isGreater) => {
+    expect(isGreaterVersion(a, b)).toBe(isGreater)
   })
 })

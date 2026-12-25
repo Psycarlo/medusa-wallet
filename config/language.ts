@@ -1,21 +1,14 @@
-export const SUPPORTED_LANGUAGES = ['en', 'pt'] as const
-export type SupportedLanguages = (typeof SUPPORTED_LANGUAGES)[number]
+export type SupportedLanguages = 'en' | 'pt'
 
 type LanguageDetails = {
+  /** In the language itself, so it can be found by who speaks it */
   name: string
   emoji: string
-  code: string
+  /** Format of numbers and dates */
+  locale: string
 }
 
 export const languageDictionary: Record<SupportedLanguages, LanguageDetails> = {
-  en: {
-    name: 'English',
-    emoji: '🇬🇧🇺🇸',
-    code: 'en'
-  },
-  pt: {
-    name: 'Portuguese',
-    emoji: '🇵🇹🇧🇷',
-    code: 'pt'
-  }
+  en: { name: 'English', emoji: '🇬🇧🇺🇸', locale: 'en-US' },
+  pt: { name: 'Português', emoji: '🇵🇹🇧🇷', locale: 'pt-PT' }
 }

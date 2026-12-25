@@ -1,62 +1,45 @@
-import { notificationAsync, NotificationFeedbackType } from 'expo-haptics'
-import { useCallback, useEffect, useReducer, useRef } from 'react'
+import { useEffect, useEffectEvent, useReducer } from 'react'
 
-import type { Keys } from '@/components/MNumPad'
+import type { NumPadKey } from '@/components/MNumPad'
 import { initialPinEntryState, pinEntryReducer } from '@/machines/pinEntry'
+import haptics from '@/utils/haptics'
 
-import { useAnimatedShake } from './useAnimatedShake'
+import useShake from './useShake'
 
-/**
- * `true` accepts the PIN, `false` rejects it (shake, haptics and a clean
- * input). Return nothing to keep waiting, e.g. when leaving the screen.
- */
-type PinCheckResult = boolean | void
+/** Lets the last digit be seen before anything else happens */
+const CHECK_DELAY = 160
+
+/** `next` accepts the PIN and asks for another one */
+type PinAnswer = 'accepted' | 'rejected' | 'next'
 
 /**
  * PIN pad state (see `machines/pinEntry.ts`). `onComplete` runs once all
- * digits are typed and decides whether the PIN is accepted.
+ * digits are typed and says what to do with them.
  */
-function usePinEntry(
-  onComplete: (pin: string) => PinCheckResult | Promise<PinCheckResult>
-) {
+function usePinEntry(onComplete: (pin: string) => PinAnswer) {
   const [state, dispatch] = useReducer(pinEntryReducer, initialPinEntryState)
-  const { shake, shakeStyle } = useAnimatedShake()
+  const { shake, shakeStyle } = useShake()
 
-  const onCompleteRef = useRef(onComplete)
-  useEffect(() => {
-    onCompleteRef.current = onComplete
+  const check = useEffectEvent((pin: string) => {
+    const answer = onComplete(pin)
+    if (answer === 'accepted') return dispatch({ type: 'ACCEPTED' })
+    if (answer === 'next') return dispatch({ type: 'RESET' })
+
+    dispatch({ type: 'REJECTED' })
+    shake()
+    haptics.error()
   })
 
   useEffect(() => {
     if (state.phase !== 'checking') return
-    let active = true
+    const timer = setTimeout(() => check(state.digits), CHECK_DELAY)
+    return () => clearTimeout(timer)
+  }, [state.phase, state.digits])
 
-    async function check() {
-      // A failed check (e.g. secure storage error) must not freeze the PIN pad
-      const accepted = await Promise.resolve(state.digits)
-        .then(onCompleteRef.current)
-        .catch(() => false)
-      if (!active || accepted === undefined) return
-      if (accepted) return dispatch({ type: 'ACCEPTED' })
-
-      dispatch({ type: 'REJECTED' })
-      shake()
-      await notificationAsync(NotificationFeedbackType.Error)
-    }
-
-    check()
-
-    return () => {
-      active = false
-    }
-  }, [state.phase, state.digits, shake])
-
-  const handleKey = useCallback((key: Keys) => {
+  function handleKey(key: NumPadKey) {
     if (key === 'DEL') dispatch({ type: 'DELETE' })
     else if (typeof key === 'number') dispatch({ type: 'DIGIT', digit: key })
-  }, [])
-
-  const reset = useCallback(() => dispatch({ type: 'RESET' }), [])
+  }
 
   return {
     phase: state.phase,
@@ -64,7 +47,6 @@ function usePinEntry(
     /** Rejected attempts since the last accepted one */
     rejections: state.rejections,
     handleKey,
-    reset,
     shakeStyle
   }
 }
